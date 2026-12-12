@@ -1,6 +1,6 @@
 # Does a harness help a coding agent make TinyDB faster without breaking it?
 
-CSCI 5922 end-of-semester extra credit. Report: [`report/report.pdf`](report/report.pdf) (7 pages).
+CSCI 5922 end-of-semester extra credit. The report is submitted separately as a PDF.
 
 **Question.** With the same model (Claude Code, `--model sonnet`), prompt, starting commit
 (TinyDB `edff96a`) and $5 allowance per run, does adding a harness raise the rate of
@@ -21,7 +21,6 @@ CSCI 5922 end-of-semester extra credit. Report: [`report/report.pdf`](report/rep
 | `runs/main/<run>/` | Every main-study run. `record/` holds the prompt, command, full transcript, run record, `final.diff`, `final_check.json` and gate log. `candidate/tinydb/` is the code that was scored. Harness runs also have `EXPERIMENTS.md`. |
 | `runs/main/results.csv`, `*.log`, `FREEZE_main.txt` | Score table, orchestrator and scoring logs, and SHA-256 manifest of the frozen kit and harness |
 | `runs/pilot/` | The two pilot runs, which happened before the post-pilot fixes |
-| `report/` | `build_report.py` regenerates `report.html` from `runs/main`; `report.pdf` is the submission |
 
 Run names: `baseline-NN` = condition A, `harness-NN` = condition B. `baseline-04` and
 `harness-03` were lost when the laptop slept and are excluded. `baseline-05` and
@@ -54,12 +53,6 @@ Check that the kit and harness are unchanged since the main study was frozen:
 shasum -a 256 -c runs/main/FREEZE_main.txt
 ```
 
-Rebuild every table and figure in the report from the saved records:
-
-```bash
-python3 report/build_report.py
-```
-
 ## Rerun trials
 
 ```bash
@@ -77,4 +70,4 @@ Keep the machine awake and on AC power (`caffeinate -i` on macOS); sleep broke t
 
 The code in this repository and the report draft were written with Claude (Opus 5.5) in the Claude Code desktop app.
 The author chose the codebase, objective, budget and model, approved each phase, and checked the results.
-See report §9.
+See §9 of the report.
