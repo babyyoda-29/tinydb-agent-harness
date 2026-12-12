@@ -1,7 +1,5 @@
 # Does a harness help a coding agent make TinyDB faster without breaking it?
 
-CSCI 5922 end-of-semester extra credit.
-
 **Question.** With the same model (Claude Code, `--model sonnet`), prompt, starting commit
 (TinyDB `edff96a`) and $5 allowance per run, does adding a harness raise the rate of
 *checked* successes on "make TinyDB ≥2× faster with identical behaviour"?
