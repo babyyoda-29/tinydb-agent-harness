@@ -60,7 +60,7 @@ Rebuild every table and figure in the report from the saved records:
 python3 report/build_report.py
 ```
 
-## Rerun trials (needs Claude Code logged in)
+## Rerun trials
 
 ```bash
 python3 orchestrator/run_matrix.py --conditions baseline,harness --trials 1 --first-index 9 --model sonnet --budget-usd 5 --timeout-min 90 --runs-dir ~/tinydb-runs-repro
