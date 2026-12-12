@@ -1,0 +1,6 @@
+[submodule "original"]
+	path = original
+	url = https://github.com/msiemens/tinydb.git
+[submodule "tinydb"]
+	path = tinydb
+	url = https://github.com/msiemens/tinydb.git

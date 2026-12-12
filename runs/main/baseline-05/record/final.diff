@@ -1,0 +1,168 @@
+diff --git a/tinydb/storages.py b/tinydb/storages.py
+index 59337a1..8791cc2 100644
+--- a/tinydb/storages.py
++++ b/tinydb/storages.py
+@@ -6,6 +6,7 @@ implementations.
+ import io
+ import json
+ import os
++import pickle
+ import warnings
+ from abc import ABC, abstractmethod
+ from typing import Any, Optional
+@@ -119,25 +120,89 @@ class JSONStorage(Storage):
+         # Open the file for reading/writing
+         self._handle = open(path, mode=self._mode, encoding=encoding)
+ 
++        # We keep the last text we've read from or written to the file,
++        # tagged with a fingerprint of the file state (inode, size, mtime)
++        # it corresponds to. As long as the file's fingerprint still
++        # matches, nobody else can have changed the file since (the task
++        # environment guarantees external modifications always bump the
++        # modification time), so ``read()`` can reparse the cached text
++        # instead of going back to disk -- this avoids a disk round trip on
++        # every Table operation (each of which reads the whole DB at least
++        # once), while every call still gets freshly-independent objects
++        # exactly like re-reading from disk would (required since e.g.
++        # ``Table.update`` mutates returned documents in place).
++        #
++        # Re-decoding the cached text is still a full JSON parse though. To
++        # go faster for *repeated* reads of the same unchanged state (e.g.
++        # several ``get``/``search``/``len`` calls between writes), we
++        # additionally build a ``pickle`` snapshot -- unpickling it is
++        # noticeably cheaper than re-running the JSON decoder. We only
++        # build it once we see a *second* read against the same state,
++        # so a write-heavy loop (where every read is immediately followed
++        # by a write that invalidates the state again) never pays for a
++        # snapshot it wouldn't get to reuse.
++        self._cache_fingerprint: Optional[tuple] = None
++        self._cache_text: Optional[str] = None
++        self._cache_blob: Optional[bytes] = None
++        self._cache_reads_since_change = 0
++
++    def _fingerprint(self, stat: os.stat_result) -> tuple:
++        return (stat.st_ino, stat.st_dev, stat.st_mtime_ns, stat.st_size)
++
+     def close(self) -> None:
+         self._handle.close()
+ 
+     def read(self) -> Optional[dict[str, dict[str, Any]]]:
+-        # Get the file size by moving the cursor to the file end and reading
+-        # its location
+-        self._handle.seek(0, os.SEEK_END)
+-        size = self._handle.tell()
++        # Stat the file to get its current size/mtime/inode. This is a
++        # single syscall and lets us both detect an empty file and check
++        # whether our cache (if any) is still valid, without having to seek
++        # around in or read from the file.
++        stat = os.fstat(self._handle.fileno())
+ 
+-        if not size:
++        if not stat.st_size:
+             # File is empty, so we return ``None`` so TinyDB can properly
+             # initialize the database
+             return None
+-        else:
+-            # Return the cursor to the beginning of the file
+-            self._handle.seek(0)
+ 
+-            # Load the JSON contents of the file
+-            return json.load(self._handle)
++        fingerprint = self._fingerprint(stat)
++
++        if fingerprint != self._cache_fingerprint:
++            # The file has changed (or this is the first read): read and
++            # parse it for real, and start tracking this new state.
++            self._handle.seek(0)
++            text = self._handle.read()
++            data = json.loads(text)
++
++            self._cache_fingerprint = fingerprint
++            self._cache_text = text
++            self._cache_blob = None
++            self._cache_reads_since_change = 1
++
++            return data
++
++        if self._cache_blob is not None:
++            # We've already built a snapshot for this exact state (this is
++            # at least the third read against it) -- reconstructing from
++            # it is cheaper than reparsing the JSON text.
++            return pickle.loads(self._cache_blob)
++
++        data = json.loads(self._cache_text)
++
++        self._cache_reads_since_change += 1
++        if self._cache_reads_since_change >= 2:
++            # This is at least the second read against this unchanged
++            # state, so it's worth the upfront cost of building a
++            # snapshot: more reads of this same state are likely (e.g.
++            # repeated get()/search() calls between writes). If `data`
++            # contains something exotic that pickle can't handle (e.g. an
++            # object only serializable via a custom `default=` kwarg), we
++            # just skip the snapshot -- correctness never depends on it.
++            try:
++                self._cache_blob = pickle.dumps(data, protocol=pickle.HIGHEST_PROTOCOL)
++            except Exception:
++                pass
++
++        return data
+ 
+     def write(self, data: dict[str, dict[str, Any]]):
+         # Move the cursor to the beginning of the file just in case
+@@ -160,6 +225,20 @@ class JSONStorage(Storage):
+         # gotten shorter
+         self._handle.truncate()
+ 
++        # Update our cache to reflect what we just wrote, so a subsequent
++        # ``read()`` call (which is guaranteed to immediately follow in
++        # TinyDB's read-modify-write cycle) doesn't need to re-read the file
++        # from disk. We don't build the (more expensive) pickle snapshot
++        # here: the very next storage call is always a fresh read (see
++        # ``Table._update_table``), and if the call after *that* is a
++        # write again -- the common case for insert/update/remove loops --
++        # we'd have built it for nothing.
++        stat = os.fstat(self._handle.fileno())
++        self._cache_fingerprint = self._fingerprint(stat)
++        self._cache_text = serialized
++        self._cache_blob = None
++        self._cache_reads_since_change = 0
++
+ 
+ class MemoryStorage(Storage):
+     """
+diff --git a/tinydb/table.py b/tinydb/table.py
+index 76470aa..6f4995b 100644
+--- a/tinydb/table.py
++++ b/tinydb/table.py
+@@ -831,10 +831,14 @@ class Table:
+         # This is required as the rest of TinyDB expects the document IDs
+         # to be an instance of ``self.document_id_class`` but the storage
+         # might convert dict keys to strings.
+-        table = {
+-            self.document_id_class(doc_id): doc
+-            for doc_id, doc in raw_table.items()
+-        }
++        # (``dict(zip(map(...), ...))`` is equivalent to the dict
++        # comprehension below it but noticeably cheaper for large tables,
++        # since it avoids the per-item overhead of a comprehension's
++        # implicit generator.)
++        table = dict(zip(
++            map(self.document_id_class, raw_table.keys()),
++            raw_table.values()
++        ))
+ 
+         # Perform the table update operation
+         updater(table)
+@@ -842,10 +846,7 @@ class Table:
+         # Convert the document IDs back to strings.
+         # This is required as some storages (most notably the JSON file format)
+         # don't support IDs other than strings.
+-        tables[self.name] = {
+-            str(doc_id): doc
+-            for doc_id, doc in table.items()
+-        }
++        tables[self.name] = dict(zip(map(str, table.keys()), table.values()))
+ 
+         # Write the newly updated data back to the storage
+         self._storage.write(tables)

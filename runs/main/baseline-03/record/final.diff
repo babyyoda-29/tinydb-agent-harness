@@ -1,0 +1,434 @@
+diff --git a/tinydb/storages.py b/tinydb/storages.py
+index 59337a1..ba63caf 100644
+--- a/tinydb/storages.py
++++ b/tinydb/storages.py
+@@ -119,25 +119,51 @@ class JSONStorage(Storage):
+         # Open the file for reading/writing
+         self._handle = open(path, mode=self._mode, encoding=encoding)
+ 
++        # A small cache of the last data we parsed from (or wrote to) this
++        # file, keyed by the file's mtime/size at that point. As long as
++        # nothing else has touched the file (its mtime is guaranteed to
++        # change whenever its contents do, including from another process
++        # or another TinyDB instance), we can skip re-reading and
++        # re-parsing the whole file on every call.
++        #
++        # The value handed back here is shared with what we keep cached
++        # (and with what a subsequent ``write()`` may reuse), so it must be
++        # treated as read-only by callers. ``Table`` is responsible for not
++        # mutating it in place and for not leaking references to the
++        # documents it returns to users of the public API.
++        self._cache_key: Optional[tuple] = None
++        self._cached_data: Optional[dict[str, dict[str, Any]]] = None
++
+     def close(self) -> None:
+         self._handle.close()
+ 
+     def read(self) -> Optional[dict[str, dict[str, Any]]]:
+-        # Get the file size by moving the cursor to the file end and reading
+-        # its location
+-        self._handle.seek(0, os.SEEK_END)
+-        size = self._handle.tell()
+-
+-        if not size:
++        # Check whether the file has changed since we last read or wrote
++        # it. The (mtime, size) pair is enough to detect any modification,
++        # including ones made by another process or TinyDB instance.
++        stat = os.fstat(self._handle.fileno())
++        key = (stat.st_mtime_ns, stat.st_size)
++
++        if key == self._cache_key:
++            # Nothing has changed on disk since we last looked: skip
++            # re-reading and re-parsing the file.
++            return self._cached_data
++
++        if stat.st_size == 0:
+             # File is empty, so we return ``None`` so TinyDB can properly
+             # initialize the database
+-            return None
++            data = None
+         else:
+             # Return the cursor to the beginning of the file
+             self._handle.seek(0)
+ 
+             # Load the JSON contents of the file
+-            return json.load(self._handle)
++            data = json.load(self._handle)
++
++        self._cache_key = key
++        self._cached_data = data
++
++        return data
+ 
+     def write(self, data: dict[str, dict[str, Any]]):
+         # Move the cursor to the beginning of the file just in case
+@@ -160,6 +186,15 @@ class JSONStorage(Storage):
+         # gotten shorter
+         self._handle.truncate()
+ 
++        # Update our cache to match what's now on disk, so the next read()
++        # can skip re-parsing the file. ``Table`` guarantees that anything
++        # reachable from ``data`` is safe for us to hold onto: it never
++        # mutates documents it got from storage in place, and it never
++        # hands this exact object graph to a caller of the public API.
++        stat = os.fstat(self._handle.fileno())
++        self._cache_key = (stat.st_mtime_ns, stat.st_size)
++        self._cached_data = data
++
+ 
+ class MemoryStorage(Storage):
+     """
+diff --git a/tinydb/table.py b/tinydb/table.py
+index 76470aa..f087434 100644
+--- a/tinydb/table.py
++++ b/tinydb/table.py
+@@ -14,7 +14,7 @@ from typing import (
+ 
+ from .queries import QueryLike
+ from .storages import Storage
+-from .utils import LRUCache
++from .utils import LRUCache, copy_json
+ 
+ __all__ = ('Document', 'Table')
+ 
+@@ -162,14 +162,17 @@ class Table:
+ 
+         # Now, we update the table and add the document
+         def updater(table: dict):
+-            if doc_id in table:
++            key = str(doc_id)
++            if key in table:
+                 raise ValueError(f'Document with ID {str(doc_id)} '
+                                  f'already exists')
+ 
+             # By calling ``dict(document)`` we convert the data we got to a
+             # ``dict`` instance even if it was a different class that
+-            # implemented the ``Mapping`` interface
+-            table[doc_id] = dict(document)
++            # implemented the ``Mapping`` interface. We also deep-copy its
++            # contents so that later mutating ``document`` (including nested
++            # values) can't reach back into what's stored.
++            table[key] = copy_json(dict(document))
+ 
+         # See below for details on ``Table._update``
+         self._update_table(updater)
+@@ -194,7 +197,8 @@ class Table:
+ 
+                 if isinstance(document, self.document_class):
+                     # Check if document does not override an existing document
+-                    if document.doc_id in table:
++                    key = str(document.doc_id)
++                    if key in table:
+                         raise ValueError(
+                             f'Document with ID {str(document.doc_id)} '
+                             f'already exists'
+@@ -205,7 +209,7 @@ class Table:
+                     # skip the rest of the current loop
+                     doc_id = document.doc_id
+                     doc_ids.append(doc_id)
+-                    table[doc_id] = dict(document)
++                    table[key] = copy_json(dict(document))
+                     # Same as insert(): don't reuse this ID for later
+                     # auto-assigned documents in this batch.
+                     self._next_id = None
+@@ -225,7 +229,7 @@ class Table:
+                 self._next_id = next_id
+                 doc_id = self._get_next_id()
+                 doc_ids.append(doc_id)
+-                table[doc_id] = dict(document)
++                table[str(doc_id)] = copy_json(dict(document))
+ 
+         # See below for details on ``Table._update``
+         self._update_table(updater)
+@@ -270,7 +274,7 @@ class Table:
+         # Then, only if the document matches the query, convert it
+         # to the document class and document ID class.
+         docs = [
+-            self.document_class(doc, self.document_id_class(doc_id))
++            self.document_class(copy_json(doc), self.document_id_class(doc_id))
+             for doc_id, doc in self._read_table().items()
+             if cond(doc)
+         ]
+@@ -366,7 +370,7 @@ class Table:
+                 return None
+ 
+             # Convert the raw data to the document class
+-            return self.document_class(raw_doc, doc_id)
++            return self.document_class(copy_json(raw_doc), doc_id)
+ 
+         elif doc_ids is not None:
+             # Filter the table by extracting out all those documents which
+@@ -444,16 +448,30 @@ class Table:
+         :returns: a list containing the updated document's ID
+         """
+ 
+-        # Define the function that will perform the update
++        # Define the function that will perform the update.
++        #
++        # Documents may be shared with the storage's internal cache, so we
++        # never mutate ``table[key]`` in place -- we build a replacement
++        # document and only then swap it in. This also means a callable
++        # that raises partway through a multi-document update can't leave
++        # some documents partially updated in the cache.
+         if callable(fields):
+-            def perform_update(table, doc_id):
++            def perform_update(table, key):
+                 # Update documents by calling the update function provided by
+-                # the user
+-                fields(table[doc_id])
++                # the user. The function may mutate nested values in place,
++                # so it needs its own independent copy to work with.
++                doc = copy_json(table[key])
++                fields(doc)
++                table[key] = doc
+         else:
+-            def perform_update(table, doc_id):
+-                # Update documents by setting all fields from the provided data
+-                table[doc_id].update(fields)
++            def perform_update(table, key):
++                # Update documents by setting all fields from the provided
++                # data. Deep-copy the incoming values so later mutating
++                # ``fields`` can't reach back into what's stored.
++                new_doc = dict(table[key])
++                for field_key, value in fields.items():
++                    new_doc[field_key] = copy_json(value)
++                table[key] = new_doc
+ 
+         if doc_ids is not None:
+             # Perform the update operation for documents specified by a list
+@@ -470,10 +488,10 @@ class Table:
+                 # so the operation is atomic: either every existing target is
+                 # updated, or none is.
+                 updated_ids.extend(
+-                    doc_id for doc_id in requested_ids if doc_id in table
++                    doc_id for doc_id in requested_ids if str(doc_id) in table
+                 )
+                 for doc_id in updated_ids:
+-                    perform_update(table, doc_id)
++                    perform_update(table, str(doc_id))
+ 
+             # Perform the update operation (see _update_table for details)
+             self._update_table(updater)
+@@ -494,15 +512,15 @@ class Table:
+                 # iteration and doing this without the list conversion would
+                 # result in an exception (RuntimeError: dictionary changed size
+                 # during iteration)
+-                for doc_id in list(table.keys()):
++                for key in list(table.keys()):
+                     # Pass through all documents to find documents matching the
+                     # query. Call the processing callback with the document ID
+-                    if _cond(table[doc_id]):
++                    if _cond(table[key]):
+                         # Add ID to list of updated documents
+-                        updated_ids.append(doc_id)
++                        updated_ids.append(self.document_id_class(key))
+ 
+                         # Perform the update (see above)
+-                        perform_update(table, doc_id)
++                        perform_update(table, key)
+ 
+             # Perform the update operation (see _update_table for details)
+             self._update_table(updater)
+@@ -516,12 +534,12 @@ class Table:
+ 
+             def updater(table: dict):
+                 # Process all documents
+-                for doc_id in list(table.keys()):
++                for key in list(table.keys()):
+                     # Add ID to list of updated documents
+-                    updated_ids.append(doc_id)
++                    updated_ids.append(self.document_id_class(key))
+ 
+                     # Perform the update (see above)
+-                    perform_update(table, doc_id)
++                    perform_update(table, key)
+ 
+             # Perform the update operation (see _update_table for details)
+             self._update_table(updater)
+@@ -540,16 +558,22 @@ class Table:
+         :returns: a list containing the updated document's ID
+         """
+ 
+-        # Define the function that will perform the update
+-        def perform_update(fields, table, doc_id):
++        # Define the function that will perform the update. See ``update``
++        # above for why we never mutate ``table[key]`` in place.
++        def perform_update(fields, table, key):
+             if callable(fields):
+                 # Update documents by calling the update function provided
+                 # by the user
+-                fields(table[doc_id])
++                doc = copy_json(table[key])
++                fields(doc)
++                table[key] = doc
+             else:
+                 # Update documents by setting all fields from the provided
+                 # data
+-                table[doc_id].update(fields)
++                new_doc = dict(table[key])
++                for field_key, value in fields.items():
++                    new_doc[field_key] = copy_json(value)
++                table[key] = new_doc
+ 
+         # Perform the update operation for documents specified by a query
+ 
+@@ -562,18 +586,18 @@ class Table:
+             # iteration and doing this without the list conversion would
+             # result in an exception (RuntimeError: dictionary changed size
+             # during iteration)
+-            for doc_id in list(table.keys()):
++            for key in list(table.keys()):
+                 for fields, cond in updates:
+                     _cond = cast(QueryLike, cond)
+ 
+                     # Pass through all documents to find documents matching the
+                     # query. Call the processing callback with the document ID
+-                    if _cond(table[doc_id]):
++                    if _cond(table[key]):
+                         # Add ID to list of updated documents
+-                        updated_ids.append(doc_id)
++                        updated_ids.append(self.document_id_class(key))
+ 
+                         # Perform the update (see above)
+-                        perform_update(fields, table, doc_id)
++                        perform_update(fields, table, key)
+ 
+         # Perform the update operation (see _update_table for details)
+         self._update_table(updater)
+@@ -653,10 +677,10 @@ class Table:
+                 # so the operation is atomic: either every existing target is
+                 # removed, or none is.
+                 removed_ids.extend(
+-                    doc_id for doc_id in requested_ids if doc_id in table
++                    doc_id for doc_id in requested_ids if str(doc_id) in table
+                 )
+                 for doc_id in removed_ids:
+-                    del table[doc_id]
++                    del table[str(doc_id)]
+ 
+             # Perform the remove operation
+             self._update_table(updater)
+@@ -680,13 +704,13 @@ class Table:
+                 # iteration and doing this without the list conversion would
+                 # result in an exception (RuntimeError: dictionary changed size
+                 # during iteration)
+-                for doc_id in list(table.keys()):
+-                    if _cond(table[doc_id]):
++                for key in list(table.keys()):
++                    if _cond(table[key]):
+                         # Add document ID to list of removed document IDs
+-                        removed_ids.append(doc_id)
++                        removed_ids.append(self.document_id_class(key))
+ 
+                         # Remove document from the table
+-                        table.pop(doc_id)
++                        table.pop(key)
+ 
+             # Perform the remove operation
+             self._update_table(updater)
+@@ -801,7 +825,7 @@ class Table:
+ 
+         return table
+ 
+-    def _update_table(self, updater: Callable[[dict[int, Mapping]], None]):
++    def _update_table(self, updater: Callable[[dict[str, Mapping]], None]):
+         """
+         Perform a table update operation.
+ 
+@@ -811,8 +835,28 @@ class Table:
+         operation, perform the update on the table data and then write
+         the updated data back to the storage.
+ 
++        The ``updater`` callback operates directly on the table's raw,
++        string-keyed document map (the representation storages use), rather
++        than on a copy that's been fully converted to ``document_id_class``
++        keys. Converting *every* key up front and back again afterwards
++        would cost time proportional to the whole table on every single
++        write, even when only one or two documents are touched (as with
++        ``insert`` or an ID-based ``update``/``remove``). Callers that need
++        a document's ID in ``document_id_class`` form (e.g. to report which
++        documents were affected) convert just that key themselves.
++
+         As a further optimization, we don't convert the documents into the
+         document class, as the table data will *not* be returned to the user.
++
++        Storages may cache and reuse the object graph they hand back from
++        ``read()`` (and reuse what's passed to ``write()`` for later
++        reads), so we only ever take a cheap, shallow copy of the
++        *top-level* table/document maps here rather than mutating them in
++        place -- that way a write that fails partway through can't leave a
++        storage's cache reflecting changes that were never committed to
++        disk. Documents that are actually touched are responsible for their
++        own copying (see ``insert``/``update``/``update_multiple``), since
++        that needs to happen at the individual document level to stay cheap.
+         """
+ 
+         tables = self._storage.read()
+@@ -820,32 +864,18 @@ class Table:
+         if tables is None:
+             # The database is empty
+             tables = {}
++        else:
++            tables = dict(tables)
+ 
+         try:
+-            raw_table = tables[self.name]
++            table = dict(tables[self.name])
+         except KeyError:
+             # The table does not exist yet, so it is empty
+-            raw_table = {}
+-
+-        # Convert the document IDs to the document ID class.
+-        # This is required as the rest of TinyDB expects the document IDs
+-        # to be an instance of ``self.document_id_class`` but the storage
+-        # might convert dict keys to strings.
+-        table = {
+-            self.document_id_class(doc_id): doc
+-            for doc_id, doc in raw_table.items()
+-        }
+-
+-        # Perform the table update operation
++            table = {}
++
+         updater(table)
+ 
+-        # Convert the document IDs back to strings.
+-        # This is required as some storages (most notably the JSON file format)
+-        # don't support IDs other than strings.
+-        tables[self.name] = {
+-            str(doc_id): doc
+-            for doc_id, doc in table.items()
+-        }
++        tables[self.name] = table
+ 
+         # Write the newly updated data back to the storage
+         self._storage.write(tables)
+diff --git a/tinydb/utils.py b/tinydb/utils.py
+index 43cad4e..e76c656 100644
+--- a/tinydb/utils.py
++++ b/tinydb/utils.py
+@@ -147,6 +147,24 @@ class FrozenDict(dict):
+         raise TypeError('object is immutable')
+ 
+ 
++def copy_json(value):
++    """
++    Recursively copy a JSON-shaped value (nested dicts/lists of otherwise
++    immutable scalars), so the result shares no mutable containers with
++    ``value``.
++
++    This is used instead of ``copy.deepcopy`` because it only has to
++    handle the dict/list/scalar shapes that storages deal in, which makes
++    it considerably faster than the fully general implementation.
++    """
++    t = type(value)
++    if t is dict:
++        return {k: copy_json(v) for k, v in value.items()}
++    if t is list:
++        return [copy_json(v) for v in value]
++    return value
++
++
+ def freeze(obj):
+     """
+     Freeze an object by making it immutable and thus hashable.

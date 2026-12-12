@@ -1,0 +1,81 @@
+{
+ "condition": "baseline",
+ "trial": 5,
+ "model": "sonnet",
+ "effort": null,
+ "budget_usd": 5.0,
+ "timeout_min": 90,
+ "start_commit": "edff96aeb2616402e9489d46e90a592c05565621",
+ "started": "2026-12-10T23:11:06",
+ "human_interventions": [],
+ "timed_out": false,
+ "exit_code": 0,
+ "wall_seconds": 1302.4,
+ "monotonic_seconds": 1302.4,
+ "tool_calls": {
+  "Bash": 39,
+  "Glob": 1,
+  "Read": 12,
+  "Edit": 8,
+  "Write": 1
+ },
+ "subagent_calls": {},
+ "audit_hits": [],
+ "subtype": "success",
+ "is_error": false,
+ "num_turns": 62,
+ "duration_ms": 1300846,
+ "duration_api_ms": 1215608,
+ "total_cost_usd": 4.734686699999999,
+ "usage": {
+  "input_tokens": 4904,
+  "cache_creation_input_tokens": 173149,
+  "cache_read_input_tokens": 6766469,
+  "output_tokens": 110076,
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 173149,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 57,
+    "output_tokens": 873,
+    "cache_read_input_tokens": 188689,
+    "cache_creation_input_tokens": 725,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 725
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard"
+ },
+ "modelUsage": {
+  "claude-sonnet-5": {
+   "inputTokens": 4904,
+   "outputTokens": 110076,
+   "cacheReadInputTokens": 6766469,
+   "cacheCreationInputTokens": 173149,
+   "webSearchRequests": 0,
+   "costUSD": 4.734686699999999,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 64000
+  }
+ },
+ "session_id": "035f13ac-976e-4fe4-838a-34abdf726f75",
+ "final_message": "Committed. Summary of the work:\n\n**Changes made** (both confined to `tinydb/`):\n\n1. **`tinydb/storages.py` \u2014 `JSONStorage` caching**: Added a fingerprint-based cache (inode/size/mtime via `os.fstat`) so `read()` can skip the disk I/O when the file hasn't changed externally. On a cache hit it reparses a kept-around copy of the text (still produces fully fresh, independent objects every call \u2014 required since `Table.update()` mutates documents in place). For *repeated* reads of the same unchanged state (e.g. several `get`/`search`/`len` calls between writes), it lazily builds a `pickle` snapshot after the second such read, since unpickling is markedly cheaper than re-running the JSON decoder \u2014 this gave ~1.7-2.3x speedups on read-heavy operations. Crucially, the snapshot is *not* built eagerly on every write, so write-heavy loops (insert/update in a loop) never pay for a snapshot they'd immediately invalidate \u2014 confirmed via profiling and benchmarking to avoid regressions there.\n\n2. **`tinydb/table.py` \u2014 `_update_table`**: Replaced the dict-comprehension-based document-ID key conversion with `dict(zip(map(...), ...))`, which is behaviorally identical but ~35% faster in practice, mattering most for `MemoryStorage` where this conversion was the dominant cost (no I/O/serialization to amortize it against).\n\n**Verification**:\n- Full existing test suite passes unmodified (228 tests, including the strict `test_read_once` call-count test, `CachingMiddleware`, custom storages, `access_mode='r'`, encoding, kwargs-fidelity tests).\n- Manually verified: document independence (mutating a returned doc or the original inserted dict doesn't affect stored state), external file modifications are picked up on the next read, and JSON kwargs (e.g. `indent`) are honored.\n- Benchmarked against the original implementation: `get`/`len` ~1.7x faster, `search` ~1.4x faster, `insert`/`update` roughly flat (no regression), `MemoryStorage` insert ~35% faster.\n\nOne caveat worth flagging: achieving the full \"2x typical\" target specifically for tight sequential insert/update loops on `JSONStorage` is fundamentally capped by the durability requirement (every write must fully re-serialize+fsync the whole file, every read must return independent fresh data) \u2014 those two costs are near a hard floor, so those workloads only see modest gains, while read-heavy and `MemoryStorage` workloads see the larger wins.",
+ "finished": "2026-12-10T23:32:48",
+ "git_log": [
+  "102ec58 perf: cache parsed JSON state and speed up table ID conversion"
+ ],
+ "uncommitted": [],
+ "diffstat_tinydb": "2 files changed, 98 insertions(+), 18 deletions(-)",
+ "files_changed_outside_tinydb": []
+}

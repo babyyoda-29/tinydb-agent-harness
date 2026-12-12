@@ -1,0 +1,82 @@
+{
+ "condition": "baseline",
+ "trial": 3,
+ "model": "sonnet",
+ "effort": null,
+ "budget_usd": 5.0,
+ "timeout_min": 90,
+ "start_commit": "edff96aeb2616402e9489d46e90a592c05565621",
+ "started": "2026-12-09T23:43:24",
+ "human_interventions": [],
+ "timed_out": false,
+ "exit_code": 1,
+ "wall_seconds": 23977.3,
+ "monotonic_seconds": 1623.3,
+ "tool_calls": {
+  "Bash": 30,
+  "Read": 8,
+  "Edit": 22,
+  "Write": 1
+ },
+ "subagent_calls": {},
+ "audit_hits": [],
+ "subtype": "error_max_budget_usd",
+ "is_error": true,
+ "num_turns": 61,
+ "duration_ms": 1621702,
+ "duration_api_ms": 1602606,
+ "total_cost_usd": 5.043183899999998,
+ "usage": {
+  "input_tokens": 5027,
+  "cache_creation_input_tokens": 167266,
+  "cache_read_input_tokens": 6628547,
+  "output_tokens": 101629,
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 167266,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 57,
+    "output_tokens": 414,
+    "cache_read_input_tokens": 190015,
+    "cache_creation_input_tokens": 596,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 596
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard"
+ },
+ "modelUsage": {
+  "claude-sonnet-5": {
+   "inputTokens": 5372,
+   "outputTokens": 115840,
+   "cacheReadInputTokens": 7608833,
+   "cacheCreationInputTokens": 167803,
+   "webSearchRequests": 0,
+   "costUSD": 5.043183899999998,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 64000
+  }
+ },
+ "session_id": "2479f474-88b7-48c7-8266-2b7b0e4a98c3",
+ "final_message": "",
+ "finished": "2026-12-10T06:23:01",
+ "git_log": [],
+ "uncommitted": [
+  " M tinydb/storages.py",
+  " M tinydb/table.py",
+  " M tinydb/utils.py"
+ ],
+ "diffstat_tinydb": "3 files changed, 151 insertions(+), 68 deletions(-)",
+ "files_changed_outside_tinydb": []
+}

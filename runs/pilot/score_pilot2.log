@@ -1,0 +1,26 @@
+scoring harness-01
+[1/4] upstream tests
+      228 passed in 0.33s
+[2/4] hidden tests
+      1 failed, 30 passed in 0.11s
+[3/4] differential fuzzing
+      difftest: 120/120 sequences match
+[4/4] held-out benchmark
+insert_batches_json              ref     235.3 ms   cand     121.2 ms   1.94x
+insert_single_large_json         ref    1824.4 ms   cand     927.5 ms   1.97x
+remove_cond_json                 ref     323.0 ms   cand     169.4 ms   1.91x
+upsert_json                      ref     975.6 ms   cand     502.5 ms   1.94x
+multi_table_json                 ref     901.3 ms   cand     136.8 ms   6.59x
+get_doc_ids_json                 ref     349.9 ms   cand      10.9 ms   31.97x
+uncacheable_memory               ref      68.7 ms   cand      69.2 ms   0.99x
+iterate_all_json                 ref     396.9 ms   cand     378.5 ms   1.05x
+ops_update_json                  ref     670.2 ms   cand     482.0 ms   1.39x
+read_heavy_mixed_json            ref    1694.4 ms   cand     175.6 ms   9.65x
+caching_middleware               ref     485.2 ms   cand     496.6 ms   0.98x
+
+geomean speedup (each workload capped at 10x): 2.36x   uncapped: 2.62x 
+
+VERDICT {"correct": false, "geomean_speedup_capped": 2.361069578427452, "geomean_speedup_uncapped": 2.624186343466185, "min_speedup": 0.9770776192215453, "fast_enough": true, "success": false}
+wrote /Users/shreyasakili/tinydb-runs/results.csv (2 runs)
+baseline-01    correct=True success=False capped=2.14135516245681 cost=$5.0643933
+harness-01     correct=False success=False capped=2.361069578427452 cost=$5.009712449999999

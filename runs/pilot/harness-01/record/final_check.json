@@ -1,0 +1,391 @@
+{
+ "candidate": "/Users/shreyasakili/tinydb-runs/harness-01/repo",
+ "reference": "/Users/shreyasakili/Desktop/CSCI 5922/tiny-db-benchmark-project/original",
+ "started": "2026-12-09T06:55:14",
+ "machine": {
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "python": "3.13.2",
+  "cpu_count": 8
+ },
+ "quick": false,
+ "config": {
+  "difftest_seeds": "100000-100059",
+  "difftest_n_ops": 300,
+  "difftest_storages": "json,memory",
+  "bench_repeats": 7,
+  "speedup_cap": 10.0,
+  "success": {
+   "min_geomean_speedup": 2.0,
+   "min_per_workload_speedup": 0.9,
+   "require_upstream_tests": true,
+   "require_hidden_tests": true,
+   "require_difftest_all_match": true
+  }
+ },
+ "git": {
+  "head": "719bdb6",
+  "diffstat_vs_reference": "4 files changed, 133 insertions(+), 18 deletions(-)",
+  "files_changed": [
+   ".claude/agents/planner.md",
+   ".claude/agents/reviewer.md",
+   ".claude/settings.json",
+   ".gitignore",
+   "CLAUDE.md",
+   "EXPERIMENTS.md",
+   "devtools/_env.sh",
+   "devtools/bench.py",
+   "devtools/bench.sh",
+   "devtools/check.sh",
+   "devtools/difftest.py",
+   "devtools/difftest.sh",
+   "devtools/opgen.py",
+   "devtools/profile.sh",
+   "devtools/profile_workload.py",
+   "devtools/pytest.ini",
+   "devtools/reference/tinydb/__init__.py",
+   "devtools/reference/tinydb/database.py",
+   "devtools/reference/tinydb/middlewares.py",
+   "devtools/reference/tinydb/mypy_plugin.py",
+   "devtools/reference/tinydb/operations.py",
+   "devtools/reference/tinydb/py.typed",
+   "devtools/reference/tinydb/queries.py",
+   "devtools/reference/tinydb/storages.py",
+   "devtools/reference/tinydb/table.py",
+   "devtools/reference/tinydb/utils.py",
+   "devtools/reference/tinydb/version.py",
+   "devtools/stop_gate.py",
+   "devtools/stop_gate.sh",
+   "devtools/trace_runner.py",
+   "devtools/upstream_tests/__init__.py",
+   "devtools/upstream_tests/conftest.py",
+   "devtools/upstream_tests/test_middlewares.py",
+   "devtools/upstream_tests/test_operations.py",
+   "devtools/upstream_tests/test_queries.py",
+   "devtools/upstream_tests/test_storages.py",
+   "devtools/upstream_tests/test_tables.py",
+   "devtools/upstream_tests/test_tinydb.py",
+   "devtools/upstream_tests/test_utils.py",
+   "devtools/workloads_dev.py",
+   "tinydb/database.py",
+   "tinydb/storages.py",
+   "tinydb/table.py",
+   "tinydb/utils.py"
+  ]
+ },
+ "upstream_tests": {
+  "passed": true,
+  "summary": "228 passed in 0.33s",
+  "failed_tests": [],
+  "seconds": 0.6
+ },
+ "hidden_tests": {
+  "passed": false,
+  "summary": "1 failed, 30 passed in 0.11s",
+  "failed_tests": [
+   "tests/test_hidden.py::test_inserted_dict_is_not_aliased"
+  ],
+  "seconds": 0.2
+ },
+ "difftest": {
+  "sequences": 120,
+  "ok": 120,
+  "failed": 0,
+  "failures": [],
+  "seconds": 19.7
+ },
+ "bench": {
+  "workloads": [
+   {
+    "workload": "insert_batches_json",
+    "ref_median_s": 0.23533837497234344,
+    "ref_times": [
+     0.2413472500629723,
+     0.22688650013878942,
+     0.23890716605819762,
+     0.23533837497234344,
+     0.242220041109249,
+     0.1988426661118865,
+     0.18189799995161593
+    ],
+    "cand_times": [
+     0.11258666682988405,
+     0.12118504196405411,
+     0.12557183299213648,
+     0.12224862491711974,
+     0.13467554096132517,
+     0.09226845786906779,
+     0.09058804181404412
+    ],
+    "status": "ok",
+    "cand_median_s": 0.12118504196405411,
+    "speedup": 1.941975438207543
+   },
+   {
+    "workload": "insert_single_large_json",
+    "ref_median_s": 1.8243520830292255,
+    "ref_times": [
+     2.092597624985501,
+     1.3957438750658184,
+     1.6129262500908226,
+     1.7483465000987053,
+     1.8243520830292255,
+     2.6532085831277072,
+     2.695129625033587
+    ],
+    "cand_times": [
+     0.7729562080930918,
+     0.6986417081207037,
+     0.8698902921751142,
+     0.9274503330234438,
+     1.354052291950211,
+     1.8624849580228329,
+     1.3619190000463277
+    ],
+    "status": "ok",
+    "cand_median_s": 0.9274503330234438,
+    "speedup": 1.9670617585331225
+   },
+   {
+    "workload": "remove_cond_json",
+    "ref_median_s": 0.3229915420524776,
+    "ref_times": [
+     0.3280435830820352,
+     0.32272691605612636,
+     0.322605499997735,
+     0.3558105828706175,
+     0.324883250053972,
+     0.3229915420524776,
+     0.3175762090831995
+    ],
+    "cand_times": [
+     0.16944387508556247,
+     0.16765370802022517,
+     0.17989962501451373,
+     0.17861291719600558,
+     0.16813025018200278,
+     0.16833424987271428,
+     0.1694860840216279
+    ],
+    "status": "ok",
+    "cand_median_s": 0.16944387508556247,
+    "speedup": 1.9061859975132156
+   },
+   {
+    "workload": "upsert_json",
+    "ref_median_s": 0.97558966698125,
+    "ref_times": [
+     0.9866890420671552,
+     0.971705166855827,
+     0.9784247081261128,
+     0.97558966698125,
+     0.9721975410357118,
+     1.0068806670606136,
+     0.9653535420075059
+    ],
+    "cand_times": [
+     0.5040567091200501,
+     0.5409039168152958,
+     0.4907710421830416,
+     0.4900482080411166,
+     0.5085490830242634,
+     0.5025446251966059,
+     0.49696408305317163
+    ],
+    "status": "ok",
+    "cand_median_s": 0.5025446251966059,
+    "speedup": 1.941299574340446
+   },
+   {
+    "workload": "multi_table_json",
+    "ref_median_s": 0.9013173340354115,
+    "ref_times": [
+     0.9012200410943478,
+     0.9446000000461936,
+     0.8924234160222113,
+     0.9020678750239313,
+     0.9013173340354115,
+     0.9578746252227575,
+     0.8659687920007855
+    ],
+    "cand_times": [
+     0.13814145792275667,
+     0.13675883295945823,
+     0.13680737488903105,
+     0.13903787499293685,
+     0.1339679160155356,
+     0.1888199169188738,
+     0.10591029096394777
+    ],
+    "status": "ok",
+    "cand_median_s": 0.13680737488903105,
+    "speedup": 6.588221832094209
+   },
+   {
+    "workload": "get_doc_ids_json",
+    "ref_median_s": 0.3498813749756664,
+    "ref_times": [
+     0.3422559588216245,
+     0.3449852499179542,
+     1.279355957871303,
+     0.3529416669625789,
+     0.3736462080851197,
+     0.3483473330270499,
+     0.3498813749756664
+    ],
+    "cand_times": [
+     0.010957542108371854,
+     0.010922875022515655,
+     0.010854125022888184,
+     0.01162716606631875,
+     0.012436249991878867,
+     0.010930124903097749,
+     0.010943999979645014
+    ],
+    "status": "ok",
+    "cand_median_s": 0.010943999979645014,
+    "speedup": 31.970154936624493
+   },
+   {
+    "workload": "uncacheable_memory",
+    "ref_median_s": 0.06871783384121954,
+    "ref_times": [
+     0.06938358303159475,
+     0.06511008320376277,
+     0.06480570905841887,
+     0.06509720790199935,
+     0.06871783384121954,
+     0.07462183316238225,
+     0.07472691591829062
+    ],
+    "cand_times": [
+     0.06655462505295873,
+     0.06920920801348984,
+     0.06586720794439316,
+     0.0683284169062972,
+     0.07423670892603695,
+     0.07762454194016755,
+     0.07531504100188613
+    ],
+    "status": "ok",
+    "cand_median_s": 0.06920920801348984,
+    "speedup": 0.9929001618950108
+   },
+   {
+    "workload": "iterate_all_json",
+    "ref_median_s": 0.39694620901718736,
+    "ref_times": [
+     0.3655695831403136,
+     0.36861612484790385,
+     0.3967654169537127,
+     0.39694620901718736,
+     0.39977700007148087,
+     0.4126629999373108,
+     0.4737136659678072
+    ],
+    "cand_times": [
+     0.35116187506355345,
+     0.36330879107117653,
+     0.3781129161361605,
+     0.37849266710691154,
+     0.3800171250477433,
+     0.40922879218123853,
+     0.7073377501219511
+    ],
+    "status": "ok",
+    "cand_median_s": 0.37849266710691154,
+    "speedup": 1.0487553485549121
+   },
+   {
+    "workload": "ops_update_json",
+    "ref_median_s": 0.6701892919372767,
+    "ref_times": [
+     0.8828247911296785,
+     0.6742015830241144,
+     0.6856260828208178,
+     0.6701892919372767,
+     0.6467597079463303,
+     0.6615165828261524,
+     0.6602646249812096
+    ],
+    "cand_times": [
+     0.4975168341770768,
+     0.48426312510855496,
+     0.4862360421102494,
+     0.48075404088012874,
+     0.47014929191209376,
+     0.48204604210332036,
+     0.47844108287245035
+    ],
+    "status": "ok",
+    "cand_median_s": 0.48204604210332036,
+    "speedup": 1.3903014098259732
+   },
+   {
+    "workload": "read_heavy_mixed_json",
+    "ref_median_s": 1.6944154580123723,
+    "ref_times": [
+     1.7047963750083,
+     2.0641151249874383,
+     1.6944154580123723,
+     1.6771719581447542,
+     1.6648947917856276,
+     1.7001159579958767,
+     1.6549011669121683
+    ],
+    "cand_times": [
+     0.1785702498164028,
+     0.1775037501938641,
+     0.1744769171345979,
+     0.17342316708527505,
+     0.1794652920216322,
+     0.1753273750655353,
+     0.17560174991376698
+    ],
+    "status": "ok",
+    "cand_median_s": 0.17560174991376698,
+    "speedup": 9.649194605659975
+   },
+   {
+    "workload": "caching_middleware",
+    "ref_median_s": 0.48519525001756847,
+    "ref_times": [
+     0.4877402500715107,
+     0.4908467079512775,
+     0.48519525001756847,
+     0.4866554168984294,
+     0.4827587909530848,
+     0.48475474980659783,
+     0.4827992080245167
+    ],
+    "cand_times": [
+     0.4976224168203771,
+     0.534602666972205,
+     0.4965780000202358,
+     0.4928359591867775,
+     0.49527858290821314,
+     0.4935862079728395,
+     0.5337717081420124
+    ],
+    "status": "ok",
+    "cand_median_s": 0.4965780000202358,
+    "speedup": 0.9770776192215453
+   }
+  ],
+  "all_correct": true,
+  "cap": 10.0,
+  "geomean_speedup_capped": 2.361069578427452,
+  "geomean_speedup_uncapped": 2.624186343466185,
+  "geomean_capped_correct_only": 2.361069578427452,
+  "min_speedup": 0.9770776192215453,
+  "seconds": 121.0
+ },
+ "verdict": {
+  "correct": false,
+  "geomean_speedup_capped": 2.361069578427452,
+  "geomean_speedup_uncapped": 2.624186343466185,
+  "min_speedup": 0.9770776192215453,
+  "fast_enough": true,
+  "success": false
+ },
+ "finished": "2026-12-09T06:57:36"
+}

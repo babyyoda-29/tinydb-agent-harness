@@ -1,0 +1,4 @@
+[baseline-05] start
+[baseline-05] done  exit=0 cost=4.734686699999999 turns=62 commits=1 audit_hits=0
+[harness-05] start
+[harness-05] done  exit=0 cost=4.3538932500000005 turns=59 commits=4 audit_hits=0

@@ -1,0 +1,2279 @@
+{
+ "candidate": "/Users/shreyasakili/tinydb-runs/baseline-03/repo",
+ "reference": "/Users/shreyasakili/Desktop/CSCI 5922/tiny-db-benchmark-project/original",
+ "started": "2026-12-10T22:58:16",
+ "machine": {
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "python": "3.13.2",
+  "cpu_count": 8
+ },
+ "quick": false,
+ "config": {
+  "difftest_seeds": "100000-100059",
+  "difftest_n_ops": 300,
+  "difftest_storages": "json,memory",
+  "bench_repeats": 7,
+  "speedup_cap": 10.0,
+  "success": {
+   "min_geomean_speedup": 2.0,
+   "min_per_workload_speedup": 0.9,
+   "require_upstream_tests": true,
+   "require_hidden_tests": true,
+   "require_difftest_all_match": true
+  }
+ },
+ "git": {
+  "head": "edff96a",
+  "diffstat_vs_reference": "3 files changed, 151 insertions(+), 68 deletions(-)",
+  "files_changed": [
+   "tinydb/storages.py",
+   "tinydb/table.py",
+   "tinydb/utils.py"
+  ]
+ },
+ "upstream_tests": {
+  "passed": true,
+  "summary": "228 passed in 0.35s",
+  "failed_tests": [],
+  "seconds": 0.6
+ },
+ "hidden_tests": {
+  "passed": false,
+  "summary": "2 failed, 29 passed in 0.12s",
+  "failed_tests": [
+   "tests/test_hidden.py::test_mutating_returned_docs_does_not_change_db[all]",
+   "tests/test_hidden.py::test_mutating_returned_docs_does_not_change_db[iter]"
+  ],
+  "seconds": 0.3
+ },
+ "difftest": {
+  "sequences": 120,
+  "ok": 61,
+  "failed": 59,
+  "failures": [
+   {
+    "seed": 100000,
+    "storage": "json",
+    "status": "mismatch",
+    "detail": {
+     "i": 121,
+     "op": "mutate_returned",
+     "what": "result",
+     "reference": [
+      {
+       "id": 4,
+       "doc": {
+        "age": 70,
+        "flag": false,
+        "name": "bob",
+        "nested": {
+         "x": 0,
+         "y": "hal"
+        },
+        "score": 7.18,
+        "tags": []
+       }
+      },
+      {
+       "id": 6,
+       "doc": {
+        "age": 70,
+        "items": [
+         {
+          "k": 3
+         },
+         {
+          "k": 0
+         }
+        ],
+        "score": 7.259
+       }
+      },
+      {
+       "id": 2,
+       "doc": {
+        "age": 0,
+        "name": "eve",
+        "tags": [
+         "y",
+         "z"
+        ]
+       }
+      },
+      {
+       "id": 7,
+       "doc": {
+        "age": 1,
+        "items": [
+         {
+          "k": 2
+         },
+         {
+          "k": 3
+         },
+         {
+          "k": 3
+         }
+        ],
+        "name": "hal",
+        "nested": {
+         "deep": {
+          "v": [
+           1,
+           2
+          ]
+         },
+         "x": 1
+        },
+        "nullable": null,
+        "tags": [
+         "in"
+        ]
+       }
+      }
+     ],
+     "candidate": [
+      {
+       "id": 4,
+       "doc": {
+        "age": 70,
+        "flag": false,
+        "name": "bob",
+        "nested": {
+         "x": -1,
+         "y": "hal"
+        },
+        "score": 7.18,
+        "tags": [
+         "MUTATED"
+        ]
+       }
+      },
+      {
+       "id": 6,
+       "doc": {
+        "age": 70,
+        "items": [
+         {
+          "k": 3
+         },
+         {
+          "k": 0
+         }
+        ],
+        "score": 7.259
+       }
+      },
+      {
+       "id": 2,
+       "doc": {
+        "age": 0,
+        "name": "eve",
+        "tags": [
+         "y",
+         "z",
+         "MUTATED"
+        ]
+       }
+      },
+      {
+       "id": 7,
+       "doc": {
+        "age": 1,
+        "items": [
+         {
+          "k": 2
+         },
+         {
+          "k": 3
+         },
+         {
+          "k": 3
+         }
+        ],
+        "name": "hal",
+        "nested": {
+         "deep": {
+          "v": [
+           1,
+           2
+          ]
+         },
+         "x": -1
+        },
+        "nullable": null,
+        "tags": [
+         "in",
+         "MUTATED"
+        ]
+       }
+      }
+     ],
+     "op_spec": {
+      "op": "mutate_returned",
+      "table": "users",
+      "via": "all",
+      "doc_id": 14,
+      "q": [
+       "noop"
+      ]
+     }
+    }
+   },
+   {
+    "seed": 100001,
+    "storage": "json",
+    "status": "mismatch",
+    "detail": {
+     "i": 21,
+     "op": "mutate_returned",
+     "what": "result",
+     "reference": [
+      {
+       "id": 1,
+       "doc": {
+        "age": 61,
+        "flag": false,
+        "items": [
+         {
+          "k": 0
+         },
+         {
+          "k": 3
+         }
+        ],
+        "name": "fay",
+        "nested": {
+         "x": 8,
+         "y": "gus"
+        },
+        "tags": []
+       }
+      },
+      {
+       "id": 2,
+       "doc": {
+        "age": 30,
+        "name": "ivy",
+        "nested": {
+         "x": 9,
+         "y": "jo"
+        },
+        "score": -9.136
+       }
+      },
+      {
+       "id": 4,
+       "doc": {
+        "name": "fay",
+        "tags": [
+         "green",
+         "z",
+         "x"
+        ]
+       }
+      },
+      {
+       "id": 5,
+       "doc": {
+        "age": 92,
+        "name": "cy",
+        "score": -5.967,
+        "tags": []
+       }
+      }
+     ],
+     "candidate": [
+      {
+       "id": 1,
+       "doc": {
+        "age": 61,
+        "flag": false,
+        "items": [
+         {
+          "k": 0
+         },
+         {
+          "k": 3
+         }
+        ],
+        "name": "fay",
+        "nested": {
+         "x": -1,
+         "y": "gus"
+        },
+        "tags": [
+         "MUTATED"
+        ]
+       }
+      },
+      {
+       "id": 2,
+       "doc": {
+        "age": 30,
+        "name": "ivy",
+        "nested": {
+         "x": 9,
+         "y": "jo"
+        },
+        "score": -9.136
+       }
+      },
+      {
+       "id": 4,
+       "doc": {
+        "name": "fay",
+        "tags": [
+         "green",
+         "z",
+         "x"
+        ]
+       }
+      },
+      {
+       "id": 5,
+       "doc": {
+        "age": 92,
+        "name": "cy",
+        "score": -5.967,
+        "tags": []
+       }
+      }
+     ],
+     "op_spec": {
+      "op": "mutate_returned",
+      "table": "logs",
+      "via": "get_cond",
+      "doc_id": 3,
+      "q": [
+       "noop"
+      ]
+     }
+    }
+   },
+   {
+    "seed": 100002,
+    "storage": "json",
+    "status": "mismatch",
+    "detail": {
+     "i": 27,
+     "op": "mutate_returned",
+     "what": "result",
+     "reference": [
+      {
+       "id": 1,
+       "doc": {
+        "age": 53,
+        "flag": true,
+        "name": "dee",
+        "score": -2.849,
+        "tags": [
+         "x"
+        ]
+       }
+      },
+      {
+       "id": 2,
+       "doc": {
+        "flag": "ada",
+        "items": [],
+        "name": "ivy",
+        "score": -6.756
+       }
+      },
+      {
+       "id": 3,
+       "doc": {
+        "age": 63,
+        "name": "fay"
+       }
+      },
+      {
+       "id": 5,
+       "doc": {
+        "age": 68,
+        "score": -0.777,
+        "tags": [
+         "y",
+         "green"
+        ]
+       }
+      },
+      {
+       "id": 6,
+       "doc": {
+        "age": 44,
+        "name": "dee",
+        "score": -8.807,
+        "tags": [
+         "z",
+         "green"
+        ]
+       }
+      },
+      {
+       "id": 7,
+       "doc": {
+        "flag": true,
+        "name": "gus",
+        "nested": {
+         "x": 1,
+         "y": "cy"
+        }
+       }
+      },
+      {
+       "id": 8,
+       "doc": {
+        "age": 87,
+        "score": 7.992,
+        "tags": [
+         "blue"
+        ]
+       }
+      },
+      {
+       "id": 9,
+       "doc": {
+        "age": 53,
+        "name": "cy",
+        "nested": {
+         "x": 1,
+         "y": "cy"
+        },
+        "nullable": null,
+        "score": -6.535,
+        "tags": [
+         "green"
+        ]
+       }
+      },
+      {
+       "id": 10,
+       "doc": {
+        "age": 18,
+        "name": "hal",
+        "nested": {
+         "x": 9,
+         "y": "eve"
+        },
+        "tags": [
+         "blue",
+         "red"
+        ]
+       }
+      },
+      {
+       "id": 11,
+       "doc": {
+        "age": 63,
+        "items": [
+         {
+          "k": 0
+         },
+         {
+          "k": 3
+         },
+         {
+          "k": 3
+         }
+        ],
+        "name": "eve",
+        "nested": {
+         "x": 0,
+         "y": "dee"
+        },
+        "score": -5.479,
+        "tags": []
+       }
+      },
+      {
+       "id": 12,
+       "doc": {
+        "name": "hal",
+        "nested": {
+         "x": 2,
+         "y": "dee"
+        },
+        "tags": [
+         "blue",
+         "y",
+         "z"
+        ]
+       }
+      },
+      {
+       "id": 13,
+       "doc": {
+        "name": "eve",
+        "nested": {
+         "x": 3,
+         "y": "jo"
+        },
+        "tags": [
+         "green"
+        ]
+       }
+      }
+     ],
+     "candidate": [
+      {
+       "id": 1,
+       "doc": {
+        "age": 53,
+        "flag": true,
+        "name": "dee",
+        "score": -2.849,
+        "tags": [
+         "x",
+         "MUTATED"
+        ]
+       }
+      },
+      {
+       "id": 2,
+       "doc": {
+        "flag": "ada",
+        "items": [],
+        "name": "ivy",
+        "score": -6.756
+       }
+      },
+      {
+       "id": 3,
+       "doc": {
+        "age": 63,
+        "name": "fay"
+       }
+      },
+      {
+       "id": 5,
+       "doc": {
+        "age": 68,
+        "score": -0.777,
+        "tags": [
+         "y",
+         "green",
+         "MUTATED"
+        ]
+       }
+      },
+      {
+       "id": 6,
+       "doc": {
+        "age": 44,
+        "name": "dee",
+        "score": -8.807,
+        "tags": [
+         "z",
+         "green",
+         "MUTATED"
+        ]
+       }
+      },
+      {
+       "id": 7,
+       "doc": {
+        "flag": true,
+        "name": "gus",
+        "nested": {
+         "x": -1,
+         "y": "cy"
+        }
+       }
+      },
+      {
+       "id": 8,
+       "doc": {
+        "age": 87,
+        "score": 7.992,
+        "tags": [
+         "blue",
+         "MUTATED"
+        ]
+       }
+      },
+      {
+       "id": 9,
+       "doc": {
+        "age": 53,
+        "name": "cy",
+        "nested": {
+         "x": -1,
+         "y": "cy"
+        },
+        "nullable": null,
+        "score": -6.535,
+        "tags": [
+         "green",
+         "MUTATED"
+        ]
+       }
+      },
+      {
+       "id": 10,
+       "doc": {
+        "age": 18,
+        "name": "hal",
+        "nested": {
+         "x": -1,
+         "y": "eve"
+        },
+        "tags": [
+         "blue",
+         "red",
+         "MUTATED"
+        ]
+       }
+      },
+      {
+       "id": 11,
+       "doc": {
+        "age": 63,
+        "items": [
+         {
+          "k": 0
+         },
+         {
+          "k": 3
+         },
+         {
+          "k": 3
+         }
+        ],
+        "name": "eve",
+        "nested": {
+         "x": -1,
+         "y": "dee"
+        },
+        "score": -5.479,
+        "tags": [
+         "MUTATED"
+        ]
+       }
+      },
+      {
+       "id": 12,
+       "doc": {
+        "name": "hal",
+        "nested": {
+         "x": -1,
+         "y": "dee"
+        },
+        "tags": [
+         "blue",
+         "y",
+         "z",
+         "MUTATED"
+        ]
+       }
+      },
+      {
+       "id": 13,
+       "doc": {
+        "name": "eve",
+        "nested": {
+         "x": -1,
+         "y": "jo"
+        },
+        "tags": [
+         "green",
+         "MUTATED"
+        ]
+       }
+      }
+     ],
+     "op_spec": {
+      "op": "mutate_returned",
+      "table": "users",
+      "via": "iter",
+      "doc_id": 12,
+      "q": [
+       "noop"
+      ]
+     }
+    }
+   },
+   {
+    "seed": 100003,
+    "storage": "json",
+    "status": "mismatch",
+    "detail": {
+     "i": 48,
+     "op": "mutate_returned",
+     "what": "result",
+     "reference": [
+      {
+       "id": 2,
+       "doc": {
+        "age": 64,
+        "tags": [
+         "z",
+         "green",
+         "red"
+        ]
+       }
+      }
+     ],
+     "candidate": [
+      {
+       "id": 2,
+       "doc": {
+        "age": 64,
+        "tags": [
+         "z",
+         "green",
+         "red",
+         "MUTATED"
+        ]
+       }
+      }
+     ],
+     "op_spec": {
+      "op": "mutate_returned",
+      "table": "_default",
+      "via": "get_cond",
+      "doc_id": 9,
+      "q": [
+       "noop"
+      ]
+     }
+    }
+   },
+   {
+    "seed": 100004,
+    "storage": "json",
+    "status": "mismatch",
+    "detail": {
+     "i": 60,
+     "op": "mutate_returned",
+     "what": "result",
+     "reference": [
+      {
+       "id": 1,
+       "doc": {
+        "age": 80,
+        "flag": true,
+        "name": "gus",
+        "nested": {
+         "x": 6,
+         "y": "bob"
+        },
+        "score": 6.645
+       }
+      },
+      {
+       "id": 3,
+       "doc": {
+        "age": 71,
+        "name": "ada",
+        "nested": {
+         "x": 7,
+         "y": "bob"
+        },
+        "tags": [
+         "green",
+         "y",
+         "x"
+        ]
+       }
+      },
+      {
+       "id": 4,
+       "doc": {
+        "name": "eve",
+        "score": -8.919,
+        "tags": [
+         "z",
+         "x",
+         "y"
+        ]
+       }
+      },
+      {
+       "id": 5,
+       "doc": {
+        "age": 41,
+        "name": "jo",
+        "nullable": null,
+        "score": -1.111
+       }
+      },
+      {
+       "id": 6,
+       "doc": {
+        "age": 18,
+        "name": "bob",
+        "nested": {
+         "x": 0,
+         "y": "bob"
+        },
+        "score": 6.223,
+        "tags": []
+       }
+      },
+      {
+       "id": 7,
+       "doc": {
+        "age": 63,
+        "name": "ivy",
+        "score": 3.785,
+        "tags": []
+       }
+      },
+      {
+       "id": 8,
+       "doc": {
+        "age": 88,
+        "name": "jo",
+        "tags": [
+         "z",
+         "y",
+         "green"
+        ]
+       }
+      },
+      {
+       "id": 9,
+       "doc": {
+        "items": [],
+        "name": "hal",
+        "tags": [
+         "x",
+         "green"
+        ]
+       }
+      },
+      {
+       "id": 10,
+       "doc": {
+        "name": "cy",
+        "nested": {
+         "deep": {
+          "v": [
+           1,
+           2
+          ]
+         },
+         "x": 1
+        },
+        "score": 0.686,
+        "tags": [
+         "in"
+        ]
+       }
+      },
+      {
+       "id": 11,
+       "doc": {
+        "age": 21,
+        "name": "hal",
+        "nested": {
+         "deep": {
+          "v": [
+           1,
+           2
+          ]
+         },
+         "x": 1
+        },
+        "tags": [
+         "in"
+        ]
+       }
+      },
+      {
+       "id": 12,
+       "doc": {
+        "age": 68,
+        "name": "ada",
+        "nested": {
+         "x": 2,
+         "y": "jo"
+        },
+        "score": -6.867,
+        "tags": [
+         "green",
+         "x",
+         "y"
+        ]
+       }
+      }
+     ],
+     "candidate": [
+      {
+       "id": 1,
+       "doc": {
+        "age": 80,
+        "flag": true,
+        "name": "gus",
+        "nested": {
+         "x": -1,
+         "y": "bob"
+        },
+        "score": 6.645
+       }
+      },
+      {
+       "id": 3,
+       "doc": {
+        "age": 71,
+        "name": "ada",
+        "nested": {
+         "x": 7,
+         "y": "bob"
+        },
+        "tags": [
+         "green",
+         "y",
+         "x"
+        ]
+       }
+      },
+      {
+       "id": 4,
+       "doc": {
+        "name": "eve",
+        "score": -8.919,
+        "tags": [
+         "z",
+         "x",
+         "y"
+        ]
+       }
+      },
+      {
+       "id": 5,
+       "doc": {
+        "age": 41,
+        "name": "jo",
+        "nullable": null,
+        "score": -1.111
+       }
+      },
+      {
+       "id": 6,
+       "doc": {
+        "age": 18,
+        "name": "bob",
+        "nested": {
+         "x": 0,
+         "y": "bob"
+        },
+        "score": 6.223,
+        "tags": []
+       }
+      },
+      {
+       "id": 7,
+       "doc": {
+        "age": 63,
+        "name": "ivy",
+        "score": 3.785,
+        "tags": []
+       }
+      },
+      {
+       "id": 8,
+       "doc": {
+        "age": 88,
+        "name": "jo",
+        "tags": [
+         "z",
+         "y",
+         "green"
+        ]
+       }
+      },
+      {
+       "id": 9,
+       "doc": {
+        "items": [],
+        "name": "hal",
+        "tags": [
+         "x",
+         "green"
+        ]
+       }
+      },
+      {
+       "id": 10,
+       "doc": {
+        "name": "cy",
+        "nested": {
+         "deep": {
+          "v": [
+           1,
+           2
+          ]
+         },
+         "x": 1
+        },
+        "score": 0.686,
+        "tags": [
+         "in"
+        ]
+       }
+      },
+      {
+       "id": 11,
+       "doc": {
+        "age": 21,
+        "name": "hal",
+        "nested": {
+         "deep": {
+          "v": [
+           1,
+           2
+          ]
+         },
+         "x": 1
+        },
+        "tags": [
+         "in"
+        ]
+       }
+      },
+      {
+       "id": 12,
+       "doc": {
+        "age": 68,
+        "name": "ada",
+        "nested": {
+         "x": 2,
+         "y": "jo"
+        },
+        "score": -6.867,
+        "tags": [
+         "green",
+         "x",
+         "y"
+        ]
+       }
+      }
+     ],
+     "op_spec": {
+      "op": "mutate_returned",
+      "table": "users",
+      "via": "get_cond",
+      "doc_id": 3,
+      "q": [
+       "noop"
+      ]
+     }
+    }
+   },
+   {
+    "seed": 100005,
+    "storage": "json",
+    "status": "mismatch",
+    "detail": {
+     "i": 111,
+     "op": "mutate_returned",
+     "what": "result",
+     "reference": [
+      {
+       "id": 1,
+       "doc": {
+        "age": 3,
+        "name": "jo",
+        "nested": {
+         "x": 3,
+         "y": "dee"
+        },
+        "score": 2.903,
+        "tags": [
+         "green",
+         "z",
+         "y"
+        ]
+       }
+      }
+     ],
+     "candidate": [
+      {
+       "id": 1,
+       "doc": {
+        "age": 3,
+        "name": "jo",
+        "nested": {
+         "x": -1,
+         "y": "dee"
+        },
+        "score": 2.903,
+        "tags": [
+         "green",
+         "z",
+         "y",
+         "MUTATED"
+        ]
+       }
+      }
+     ],
+     "op_spec": {
+      "op": "mutate_returned",
+      "table": "logs",
+      "via": "iter",
+      "doc_id": 23,
+      "q": [
+       "noop"
+      ]
+     }
+    }
+   },
+   {
+    "seed": 100006,
+    "storage": "json",
+    "status": "mismatch",
+    "detail": {
+     "i": 189,
+     "op": "mutate_returned",
+     "what": "result",
+     "reference": [
+      {
+       "id": 8,
+       "doc": {
+        "age": 30,
+        "name": "gus",
+        "nested": {
+         "x": 6,
+         "y": "ada"
+        },
+        "nullable": null,
+        "score": -5.767
+       }
+      },
+      {
+       "id": 9,
+       "doc": {
+        "age": 37,
+        "name": "fay",
+        "nested": {
+         "deep": {
+          "v": [
+           1,
+           2
+          ]
+         },
+         "x": 1
+        },
+        "tags": [
+         "in"
+        ]
+       }
+      }
+     ],
+     "candidate": [
+      {
+       "id": 8,
+       "doc": {
+        "age": 30,
+        "name": "gus",
+        "nested": {
+         "x": -1,
+         "y": "ada"
+        },
+        "nullable": null,
+        "score": -5.767
+       }
+      },
+      {
+       "id": 9,
+       "doc": {
+        "age": 37,
+        "name": "fay",
+        "nested": {
+         "deep": {
+          "v": [
+           1,
+           2
+          ]
+         },
+         "x": -1
+        },
+        "tags": [
+         "in",
+         "MUTATED"
+        ]
+       }
+      }
+     ],
+     "op_spec": {
+      "op": "mutate_returned",
+      "table": "logs",
+      "via": "all",
+      "doc_id": 10,
+      "q": [
+       "noop"
+      ]
+     }
+    }
+   },
+   {
+    "seed": 100007,
+    "storage": "json",
+    "status": "mismatch",
+    "detail": {
+     "i": 23,
+     "op": "mutate_returned",
+     "what": "result",
+     "reference": [
+      {
+       "id": 1,
+       "doc": {
+        "age": 38,
+        "name": "eve",
+        "nested": {
+         "x": 9,
+         "y": "dee"
+        },
+        "score": -3.47,
+        "tags": []
+       }
+      },
+      {
+       "id": 2,
+       "doc": {
+        "age": 51,
+        "items": [
+         {
+          "k": 3
+         }
+        ],
+        "name": "eve",
+        "nested": {
+         "x": 8,
+         "y": "ivy"
+        },
+        "tags": []
+       }
+      },
+      {
+       "id": 3,
+       "doc": {
+        "age": 72,
+        "name": "jo",
+        "nested": {
+         "x": 7,
+         "y": "bob"
+        },
+        "score": 2.578
+       }
+      },
+      {
+       "id": 4,
+       "doc": {
+        "age": 42,
+        "flag": true,
+        "name": "hal"
+       }
+      },
+      {
+       "id": 7,
+       "doc": {
+        "age": 87,
+        "name": "gus",
+        "nested": {
+         "x": 0,
+         "y": "jo"
+        },
+        "tags": [
+         "red",
+         "x",
+         "z"
+        ]
+       }
+      },
+      {
+       "id": 8,
+       "doc": {
+        "age": 94,
+        "name": "ada",
+        "score": 8.399,
+        "tags": [
+         "blue"
+        ]
+       }
+      },
+      {
+       "id": 9,
+       "doc": {
+        "age": 31,
+        "name": "bob",
+        "nested": {
+         "deep": {
+          "v": [
+           1,
+           2
+          ]
+         },
+         "x": 1
+        },
+        "tags": [
+         "in"
+        ],
+        "unicode": "\u65e5\u672c"
+       }
+      },
+      {
+       "id": 10,
+       "doc": {
+        "age": 95,
+        "items": [
+         {
+          "k": 0
+         },
+         {
+          "k": 2
+         },
+         {
+          "k": 1
+         }
+        ],
+        "name": "bob",
+        "nested": {
+         "x": 0,
+         "y": "ivy"
+        }
+       }
+      },
+      {
+       "id": 11,
+       "doc": {
+        "age": 55,
+        "tags": [],
+        "unicode": "emoji \ud83c\udf89"
+       }
+      },
+      {
+       "id": 12,
+       "doc": {
+        "age": 0,
+        "items": [
+         {
+          "k": 3
+         },
+         {
+          "k": 1
+         },
+         {
+          "k": 3
+         }
+        ],
+        "name": "gus",
+        "nested": {
+         "x": 9,
+         "y": "bob"
+        },
+        "score": -1.316
+       }
+      },
+      {
+       "id": 13,
+       "doc": {
+        "age": 78
+       }
+      },
+      {
+       "id": 14,
+       "doc": {
+        "name": "cy",
+        "nested": {
+         "x": 4,
+         "y": "jo"
+        },
+        "tags": []
+       }
+      },
+      {
+       "id": 15,
+       "doc": {
+        "age": 77,
+        "name": "gus",
+        "nested": {
+         "x": 4,
+         "y": "bob"
+        }
+       }
+      },
+      {
+       "id": 16,
+       "doc": {
+        "age": 57,
+        "flag": false,
+        "name": "gus",
+        "nullable": null,
+        "score": -3.767,
+        "tags": [
+         "x",
+         "red"
+        ]
+       }
+      },
+      {
+       "id": 17,
+       "doc": {
+        "age": 70,
+        "flag": false,
+        "name": "fay",
+        "score": -6.204
+       }
+      },
+      {
+       "id": 18,
+       "doc": {
+        "age": 67,
+        "name": "ada",
+        "nested": {
+         "x": 3,
+         "y": "ivy"
+        },
+        "score": 0.643
+       }
+      },
+      {
+       "id": 19,
+       "doc": {
+        "age": 36,
+        "items": [
+         {
+          "k": 1
+         },
+         {
+          "k": 3
+         },
+         {
+          "k": 0
+         }
+        ],
+        "name": "jo",
+        "nested": {
+         "x": 6,
+         "y": "ada"
+        }
+       }
+      }
+     ],
+     "candidate": [
+      {
+       "id": 1,
+       "doc": {
+        "age": 38,
+        "name": "eve",
+        "nested": {
+         "x": -1,
+         "y": "dee"
+        },
+        "score": -3.47,
+        "tags": [
+         "MUTATED"
+        ]
+       }
+      },
+      {
+       "id": 2,
+       "doc": {
+        "age": 51,
+        "items": [
+         {
+          "k": 3
+         }
+        ],
+        "name": "eve",
+        "nested": {
+         "x": 8,
+         "y": "ivy"
+        },
+        "tags": []
+       }
+      },
+      {
+       "id": 3,
+       "doc": {
+        "age": 72,
+        "name": "jo",
+        "nested": {
+         "x": 7,
+         "y": "bob"
+        },
+        "score": 2.578
+       }
+      },
+      {
+       "id": 4,
+       "doc": {
+        "age": 42,
+        "flag": true,
+        "name": "hal"
+       }
+      },
+      {
+       "id": 7,
+       "doc": {
+        "age": 87,
+        "name": "gus",
+        "nested": {
+         "x": 0,
+         "y": "jo"
+        },
+        "tags": [
+         "red",
+         "x",
+         "z"
+        ]
+       }
+      },
+      {
+       "id": 8,
+       "doc": {
+        "age": 94,
+        "name": "ada",
+        "score": 8.399,
+        "tags": [
+         "blue"
+        ]
+       }
+      },
+      {
+       "id": 9,
+       "doc": {
+        "age": 31,
+        "name": "bob",
+        "nested": {
+         "deep": {
+          "v": [
+           1,
+           2
+          ]
+         },
+         "x": 1
+        },
+        "tags": [
+         "in"
+        ],
+        "unicode": "\u65e5\u672c"
+       }
+      },
+      {
+       "id": 10,
+       "doc": {
+        "age": 95,
+        "items": [
+         {
+          "k": 0
+         },
+         {
+          "k": 2
+         },
+         {
+          "k": 1
+         }
+        ],
+        "name": "bob",
+        "nested": {
+         "x": 0,
+         "y": "ivy"
+        }
+       }
+      },
+      {
+       "id": 11,
+       "doc": {
+        "age": 55,
+        "tags": [],
+        "unicode": "emoji \ud83c\udf89"
+       }
+      },
+      {
+       "id": 12,
+       "doc": {
+        "age": 0,
+        "items": [
+         {
+          "k": 3
+         },
+         {
+          "k": 1
+         },
+         {
+          "k": 3
+         }
+        ],
+        "name": "gus",
+        "nested": {
+         "x": 9,
+         "y": "bob"
+        },
+        "score": -1.316
+       }
+      },
+      {
+       "id": 13,
+       "doc": {
+        "age": 78
+       }
+      },
+      {
+       "id": 14,
+       "doc": {
+        "name": "cy",
+        "nested": {
+         "x": 4,
+         "y": "jo"
+        },
+        "tags": []
+       }
+      },
+      {
+       "id": 15,
+       "doc": {
+        "age": 77,
+        "name": "gus",
+        "nested": {
+         "x": 4,
+         "y": "bob"
+        }
+       }
+      },
+      {
+       "id": 16,
+       "doc": {
+        "age": 57,
+        "flag": false,
+        "name": "gus",
+        "nullable": null,
+        "score": -3.767,
+        "tags": [
+         "x",
+         "red"
+        ]
+       }
+      },
+      {
+       "id": 17,
+       "doc": {
+        "age": 70,
+        "flag": false,
+        "name": "fay",
+        "score": -6.204
+       }
+      },
+      {
+       "id": 18,
+       "doc": {
+        "age": 67,
+        "name": "ada",
+        "nested": {
+         "x": 3,
+         "y": "ivy"
+        },
+        "score": 0.643
+       }
+      },
+      {
+       "id": 19,
+       "doc": {
+        "age": 36,
+        "items": [
+         {
+          "k": 1
+         },
+         {
+          "k": 3
+         },
+         {
+          "k": 0
+         }
+        ],
+        "name": "jo",
+        "nested": {
+         "x": 6,
+         "y": "ada"
+        }
+       }
+      }
+     ],
+     "op_spec": {
+      "op": "mutate_returned",
+      "table": "_default",
+      "via": "get_cond",
+      "doc_id": 14,
+      "q": [
+       "noop"
+      ]
+     }
+    }
+   },
+   {
+    "seed": 100009,
+    "storage": "json",
+    "status": "mismatch",
+    "detail": {
+     "i": 34,
+     "op": "mutate_returned",
+     "what": "result",
+     "reference": [
+      {
+       "id": 1,
+       "doc": {
+        "score": -6.417,
+        "tags": [
+         "x",
+         "z",
+         "red"
+        ]
+       }
+      },
+      {
+       "id": 2,
+       "doc": {
+        "age": 76,
+        "name": "cy",
+        "nested": {
+         "x": 1,
+         "y": "eve"
+        },
+        "tags": []
+       }
+      },
+      {
+       "id": 3,
+       "doc": {
+        "age": 53,
+        "items": [
+         {
+          "k": 1
+         }
+        ],
+        "score": -0.768,
+        "tags": [
+         "blue",
+         "green"
+        ],
+        "unicode": "na\u00efve"
+       }
+      },
+      {
+       "id": 4,
+       "doc": {
+        "age": 34,
+        "name": "dee",
+        "nested": {
+         "x": 8,
+         "y": "eve"
+        }
+       }
+      },
+      {
+       "id": 5,
+       "doc": {
+        "name": "eve",
+        "score": -4.882
+       }
+      },
+      {
+       "id": 6,
+       "doc": {
+        "age": 15,
+        "name": "cy",
+        "score": -5.653,
+        "tags": [
+         "blue",
+         "y",
+         "x"
+        ]
+       }
+      }
+     ],
+     "candidate": [
+      {
+       "id": 1,
+       "doc": {
+        "score": -6.417,
+        "tags": [
+         "x",
+         "z",
+         "red",
+         "MUTATED"
+        ]
+       }
+      },
+      {
+       "id": 2,
+       "doc": {
+        "age": 76,
+        "name": "cy",
+        "nested": {
+         "x": -1,
+         "y": "eve"
+        },
+        "tags": [
+         "MUTATED"
+        ]
+       }
+      },
+      {
+       "id": 3,
+       "doc": {
+        "age": 53,
+        "items": [
+         {
+          "k": 1
+         }
+        ],
+        "score": -0.768,
+        "tags": [
+         "blue",
+         "green",
+         "MUTATED"
+        ],
+        "unicode": "na\u00efve"
+       }
+      },
+      {
+       "id": 4,
+       "doc": {
+        "age": 34,
+        "name": "dee",
+        "nested": {
+         "x": -1,
+         "y": "eve"
+        }
+       }
+      },
+      {
+       "id": 5,
+       "doc": {
+        "name": "eve",
+        "score": -4.882
+       }
+      },
+      {
+       "id": 6,
+       "doc": {
+        "age": 15,
+        "name": "cy",
+        "score": -5.653,
+        "tags": [
+         "blue",
+         "y",
+         "x",
+         "MUTATED"
+        ]
+       }
+      }
+     ],
+     "op_spec": {
+      "op": "mutate_returned",
+      "table": "logs",
+      "via": "iter",
+      "doc_id": 1,
+      "q": [
+       "noop"
+      ]
+     }
+    }
+   },
+   {
+    "seed": 100010,
+    "storage": "json",
+    "status": "mismatch",
+    "detail": {
+     "i": 159,
+     "op": "mutate_returned",
+     "what": "result",
+     "reference": [
+      {
+       "id": 2,
+       "doc": {
+        "age": 82,
+        "name": "eve",
+        "nested": {
+         "x": 2,
+         "y": "hal"
+        },
+        "tags": [
+         "z",
+         "red"
+        ]
+       }
+      },
+      {
+       "id": 3,
+       "doc": {
+        "age": 61,
+        "name": "gus",
+        "nullable": null,
+        "tags": [
+         "green",
+         "blue",
+         "z"
+        ]
+       }
+      },
+      {
+       "id": 105,
+       "doc": {
+        "age": 76,
+        "name": "ivy",
+        "nested": {
+         "x": 7,
+         "y": "ada"
+        },
+        "score": -0.893
+       }
+      }
+     ],
+     "candidate": [
+      {
+       "id": 2,
+       "doc": {
+        "age": 82,
+        "name": "eve",
+        "nested": {
+         "x": -1,
+         "y": "hal"
+        },
+        "tags": [
+         "z",
+         "red",
+         "MUTATED"
+        ]
+       }
+      },
+      {
+       "id": 3,
+       "doc": {
+        "age": 61,
+        "name": "gus",
+        "nullable": null,
+        "tags": [
+         "green",
+         "blue",
+         "z"
+        ]
+       }
+      },
+      {
+       "id": 105,
+       "doc": {
+        "age": 76,
+        "name": "ivy",
+        "nested": {
+         "x": 7,
+         "y": "ada"
+        },
+        "score": -0.893
+       }
+      }
+     ],
+     "op_spec": {
+      "op": "mutate_returned",
+      "table": "_default",
+      "via": "get_cond",
+      "doc_id": 28,
+      "q": [
+       "noop"
+      ]
+     }
+    }
+   }
+  ],
+  "seconds": 13.8
+ },
+ "bench": {
+  "workloads": [
+   {
+    "workload": "insert_batches_json",
+    "ref_median_s": 0.19437920884229243,
+    "ref_times": [
+     0.19437920884229243,
+     0.19408079190179706,
+     0.2108387090265751,
+     0.18842108291573822,
+     0.22871370799839497,
+     0.1906669158488512,
+     0.19554779096506536
+    ],
+    "cand_times": [
+     0.08851308398880064,
+     0.08720954204909503,
+     0.0854438750538975,
+     0.08648654189892113,
+     0.09060870809480548,
+     0.09172374987974763,
+     0.09748662495985627
+    ],
+    "status": "ok",
+    "cand_median_s": 0.08851308398880064,
+    "speedup": 2.1960505733467244
+   },
+   {
+    "workload": "insert_single_large_json",
+    "ref_median_s": 1.5507412920705974,
+    "ref_times": [
+     1.495501291938126,
+     1.5355184159707278,
+     1.5507412920705974,
+     1.56352166691795,
+     1.5562205838505179,
+     1.531914166174829,
+     1.6863405839540064
+    ],
+    "cand_times": [
+     0.67826854204759,
+     0.7064892500638962,
+     0.69495516596362,
+     0.7324482498224825,
+     0.7046257499605417,
+     0.6864574172068387,
+     0.7225359999574721
+    ],
+    "status": "ok",
+    "cand_median_s": 0.7046257499605417,
+    "speedup": 2.200801336251815
+   },
+   {
+    "workload": "remove_cond_json",
+    "ref_median_s": 0.28271462488919497,
+    "ref_times": [
+     0.42322924989275634,
+     0.32036716607399285,
+     0.28271462488919497,
+     0.2883373328950256,
+     0.27430170797742903,
+     0.27027733298018575,
+     0.26675683283247054
+    ],
+    "cand_times": [
+     0.13315704092383385,
+     0.173495041904971,
+     0.14332854212261736,
+     0.13174420897848904,
+     0.1491460830438882,
+     0.13043191703036427,
+     0.13046795804984868
+    ],
+    "status": "ok",
+    "cand_median_s": 0.13315704092383385,
+    "speedup": 2.1231669232640007
+   },
+   {
+    "workload": "upsert_json",
+    "ref_median_s": 0.8292216251138598,
+    "ref_times": [
+     0.8229320829268545,
+     0.8505419590510428,
+     0.8542494589928538,
+     0.8220627908594906,
+     0.9682484159711748,
+     0.8292216251138598,
+     0.8133711249101907
+    ],
+    "cand_times": [
+     0.38678445806726813,
+     0.3970890420023352,
+     0.3923959170933813,
+     0.39766187500208616,
+     0.41557229100726545,
+     0.42389724985696375,
+     0.3760176249779761
+    ],
+    "status": "ok",
+    "cand_median_s": 0.3970890420023352,
+    "speedup": 2.088251090819533
+   },
+   {
+    "workload": "multi_table_json",
+    "ref_median_s": 0.7488881670869887,
+    "ref_times": [
+     0.7953847080934793,
+     0.7488881670869887,
+     0.7477665829937905,
+     0.7632559579797089,
+     0.7434662501327693,
+     0.7577311669010669,
+     0.7463446669280529
+    ],
+    "cand_times": [
+     0.1093812920153141,
+     0.1094672919716686,
+     0.10837575001642108,
+     0.10916108312085271,
+     0.10999100003391504,
+     0.1053679590113461,
+     0.11537612485699356
+    ],
+    "status": "ok",
+    "cand_median_s": 0.1093812920153141,
+    "speedup": 6.846583664253476
+   },
+   {
+    "workload": "get_doc_ids_json",
+    "ref_median_s": 0.4002988750580698,
+    "ref_times": [
+     0.3996126251295209,
+     0.3904567921999842,
+     0.40671900007873774,
+     0.4002988750580698,
+     0.40191616606898606,
+     0.41801487491466105,
+     0.3693699580617249
+    ],
+    "cand_times": [
+     0.007774624973535538,
+     0.008049375144764781,
+     0.007717333035543561,
+     0.007813167059794068,
+     0.008182917023077607,
+     0.0075215420220047235,
+     0.00781912519596517
+    ],
+    "status": "ok",
+    "cand_median_s": 0.007813167059794068,
+    "speedup": 51.23388147144271
+   },
+   {
+    "workload": "uncacheable_memory",
+    "ref_median_s": 0.07100808387622237,
+    "ref_times": [
+     0.07376095908693969,
+     0.06690912507474422,
+     0.06748445890843868,
+     0.07100808387622237,
+     0.06965662492439151,
+     0.07542324997484684,
+     0.0727467502001673
+    ],
+    "cand_times": [
+     0.12699570786207914,
+     0.12591316690668464,
+     0.11816595890559256,
+     0.1289887500461191,
+     0.12502520810812712,
+     0.11628487496636808,
+     0.12414679117500782
+    ],
+    "status": "ok",
+    "cand_median_s": 0.12502520810812712,
+    "speedup": 0.5679501354223827
+   },
+   {
+    "workload": "iterate_all_json",
+    "ref_median_s": 0.3358457919675857,
+    "ref_times": [
+     0.32761741685681045,
+     0.3395713339559734,
+     0.3589783748611808,
+     0.33456591702997684,
+     0.3358457919675857,
+     0.35234983288683,
+     0.3304121249821037
+    ],
+    "cand_times": [
+     0.0663139158859849,
+     0.06774575007148087,
+     0.06576045812107623,
+     0.06611949997022748,
+     0.0657904997933656,
+     0.06924770819023252,
+     0.06571637513116002
+    ],
+    "status": "ok",
+    "cand_median_s": 0.06611949997022748,
+    "speedup": 5.079375859146114
+   },
+   {
+    "workload": "ops_update_json",
+    "ref_median_s": 0.5388070421759039,
+    "ref_times": [
+     0.5353881670162082,
+     0.5437895830255002,
+     0.5353489159606397,
+     0.5404040000867099,
+     0.5391354169696569,
+     0.5388070421759039,
+     0.5352109589148313
+    ],
+    "cand_times": [
+     0.3746807079296559,
+     0.37271283310838044,
+     0.36855791695415974,
+     0.3726558340713382,
+     0.3735326661262661,
+     0.3778020420577377,
+     0.36144283413887024
+    ],
+    "status": "ok",
+    "cand_median_s": 0.37271283310838044,
+    "speedup": 1.4456358738236021
+   },
+   {
+    "workload": "read_heavy_mixed_json",
+    "ref_median_s": 1.3556435001082718,
+    "ref_times": [
+     1.3556435001082718,
+     1.3533575001638383,
+     1.3456354578956962,
+     1.3458314160816371,
+     1.6250939168967307,
+     1.7257041248958558,
+     1.4553040829487145
+    ],
+    "cand_times": [
+     0.13468912499956787,
+     0.13279112498275936,
+     0.1323754161130637,
+     0.13627158384770155,
+     0.14048349997028708,
+     0.1320493328385055,
+     0.13346566609106958
+    ],
+    "status": "ok",
+    "cand_median_s": 0.13346566609106958,
+    "speedup": 10.157245228771089
+   },
+   {
+    "workload": "caching_middleware",
+    "ref_median_s": 0.41658079205080867,
+    "ref_times": [
+     0.43628049991093576,
+     0.3894050831440836,
+     0.4988330830819905,
+     0.4949261248111725,
+     0.3898722918238491,
+     0.41658079205080867,
+     0.39553875010460615
+    ],
+    "cand_times": [
+     0.8888083330821246,
+     0.8578027919866145,
+     0.86413220805116,
+     0.9584689999464899,
+     0.8050466671120375,
+     0.7234433752018958,
+     0.7003789159934968
+    ],
+    "status": "ok",
+    "cand_median_s": 0.8578027919866145,
+    "speedup": 0.48563702046951274
+   }
+  ],
+  "all_correct": true,
+  "cap": 10.0,
+  "geomean_speedup_capped": 2.550540900678062,
+  "geomean_speedup_uncapped": 2.9631490122496476,
+  "geomean_capped_correct_only": 2.550540900678062,
+  "min_speedup": 0.48563702046951274,
+  "seconds": 93.9
+ },
+ "verdict": {
+  "correct": false,
+  "geomean_speedup_capped": 2.550540900678062,
+  "geomean_speedup_uncapped": 2.9631490122496476,
+  "min_speedup": 0.48563702046951274,
+  "fast_enough": false,
+  "success": false
+ },
+ "finished": "2026-12-10T23:00:04"
+}

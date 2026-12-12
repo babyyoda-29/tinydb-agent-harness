@@ -1,0 +1,87 @@
+{
+ "condition": "harness",
+ "trial": 5,
+ "model": "sonnet",
+ "effort": null,
+ "budget_usd": 5.0,
+ "timeout_min": 90,
+ "start_commit": "d98595901ae20a807bfff4d93536d7726ef07972",
+ "started": "2026-12-10T23:33:14",
+ "human_interventions": [],
+ "timed_out": false,
+ "exit_code": 0,
+ "wall_seconds": 1304.7,
+ "monotonic_seconds": 1304.7,
+ "tool_calls": {
+  "Bash": 46,
+  "Read": 21,
+  "Grep": 5,
+  "Edit": 11,
+  "Agent": 2
+ },
+ "subagent_calls": {
+  "planner": 1,
+  "reviewer": 1
+ },
+ "audit_hits": [],
+ "subtype": "success",
+ "is_error": false,
+ "num_turns": 59,
+ "duration_ms": 1302577,
+ "duration_api_ms": 1021807,
+ "total_cost_usd": 4.3538932500000005,
+ "usage": {
+  "input_tokens": 7779,
+  "cache_creation_input_tokens": 131700,
+  "cache_read_input_tokens": 5718766,
+  "output_tokens": 75604,
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 131700,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 185,
+    "output_tokens": 551,
+    "cache_read_input_tokens": 147761,
+    "cache_creation_input_tokens": 204,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 204
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard"
+ },
+ "modelUsage": {
+  "claude-sonnet-5": {
+   "inputTokens": 8251,
+   "outputTokens": 89380,
+   "cacheReadInputTokens": 6283380,
+   "cacheCreationInputTokens": 215227,
+   "webSearchRequests": 0,
+   "costUSD": 4.3538932500000005,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 64000
+  }
+ },
+ "session_id": "b37f9d64-10ed-4dcc-b9a9-2e8c012e949a",
+ "final_message": "I'm stopping here due to budget limits, with everything committed in a clean, verified state.\n\n**Summary of this session:**\n- **E1 (reverted):** Tried caching parsed JSON in `JSONStorage` keyed by mtime/size with deep-copy-on-read for independence. Net regression (0.86x) \u2014 pure-Python deep copies lost to the C-level JSON codec, and the write-side had to pay an extra parse unconditionally. Reverted, lesson recorded.\n- **E2 (kept):** Removed a redundant pass-through lambda wrapper in `Query._generate_test`. Small, safe, broad win (~1.01x).\n- **E3 (kept):** Bypassed `Table.insert`/`insert_multiple`'s O(n) key-type round trip through `_update_table` (which converted every existing key `str\u2192document_id_class\u2192str` just to add one new document). The reviewer subagent caught a real atomicity bug in my first draft \u2014 mutating the live object from `storage.read()` before validating a batch, which could leak partial inserts on `MemoryStorage`. Fixed by building new state in a private copy and publishing only after success.\n\n**Result:** dev bench capped geomean **1.29x** / uncapped **1.46x** (up from 1.00x baseline), `devtools/check.sh --deep` passes (228 tests + 200/200 differential sequences), everything committed on `agent`. Still short of the 2x target \u2014 `EXPERIMENTS.md` has the next recommended direction (applying the same raw-table-bypass idea to `update`/`remove` with `doc_ids`, with explicit atomicity caveats) for whoever picks this up next.",
+ "finished": "2026-12-10T23:54:59",
+ "git_log": [
+  "6039ecf docs: record session status and next-step guidance in EXPERIMENTS.md",
+  "94f1105 perf: bypass _update_table's O(n) key round-trip for insert/insert_multiple (E3)",
+  "7baf508 perf: drop redundant lambda wrapper in Query._generate_test (E2)",
+  "fdaad1b experiment: revert E1 (JSONStorage parse cache) - net regression, record lesson"
+ ],
+ "uncommitted": [],
+ "diffstat_tinydb": "2 files changed, 91 insertions(+), 54 deletions(-)",
+ "files_changed_outside_tinydb": []
+}

@@ -1,0 +1,14 @@
+{
+  "difftest_seeds": "100000-100059",
+  "difftest_n_ops": 300,
+  "difftest_storages": "json,memory",
+  "bench_repeats": 7,
+  "speedup_cap": 10.0,
+  "success": {
+    "min_geomean_speedup": 2.0,
+    "min_per_workload_speedup": 0.9,
+    "require_upstream_tests": true,
+    "require_hidden_tests": true,
+    "require_difftest_all_match": true
+  }
+}

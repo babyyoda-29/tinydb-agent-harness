@@ -1,0 +1,16 @@
+[baseline-01] start
+[baseline-01] done  exit=0 cost=4.279146899999999 turns=60 commits=1 audit_hits=0
+[harness-01] start
+[harness-01] done  exit=0 cost=4.2857709 turns=59 commits=1 audit_hits=0
+[baseline-02] start
+[baseline-02] done  exit=1 cost=5.0459961 turns=44 commits=0 audit_hits=0
+[harness-02] start
+[harness-02] done  exit=1 cost=5.005259550000002 turns=58 commits=0 audit_hits=0
+[baseline-03] start
+[baseline-03] done  exit=1 cost=5.043183899999998 turns=61 commits=0 audit_hits=0
+[harness-03] start
+[harness-03] done  exit=0 cost=0.49626345 turns=12 commits=0 audit_hits=0
+[baseline-04] start
+[baseline-04] done  exit=1 cost=0.9452909999999999 turns=16 commits=0 audit_hits=0
+[harness-04] start
+[harness-04] done  exit=1 cost=5.0601849 turns=77 commits=1 audit_hits=0

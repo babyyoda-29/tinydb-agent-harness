@@ -1,0 +1,81 @@
+{
+ "condition": "baseline",
+ "trial": 1,
+ "model": "sonnet",
+ "effort": null,
+ "budget_usd": 5.0,
+ "timeout_min": 90,
+ "start_commit": "edff96aeb2616402e9489d46e90a592c05565621",
+ "started": "2026-12-09T21:57:33",
+ "human_interventions": [],
+ "timed_out": false,
+ "exit_code": 0,
+ "wall_seconds": 1154.8,
+ "monotonic_seconds": 1154.8,
+ "tool_calls": {
+  "Bash": 38,
+  "Glob": 1,
+  "Read": 12,
+  "Edit": 7,
+  "Write": 1
+ },
+ "subagent_calls": {},
+ "audit_hits": [],
+ "subtype": "success",
+ "is_error": false,
+ "num_turns": 60,
+ "duration_ms": 1153177,
+ "duration_api_ms": 1038319,
+ "total_cost_usd": 4.279146899999999,
+ "usage": {
+  "input_tokens": 4705,
+  "cache_creation_input_tokens": 167258,
+  "cache_read_input_tokens": 6335113,
+  "output_tokens": 90730,
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 167258,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 57,
+    "output_tokens": 1034,
+    "cache_read_input_tokens": 166700,
+    "cache_creation_input_tokens": 558,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 558
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard"
+ },
+ "modelUsage": {
+  "claude-sonnet-5": {
+   "inputTokens": 4705,
+   "outputTokens": 90730,
+   "cacheReadInputTokens": 6335113,
+   "cacheCreationInputTokens": 167258,
+   "webSearchRequests": 0,
+   "costUSD": 4.279146899999999,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 64000
+  }
+ },
+ "session_id": "ce76e80b-8d2e-4dd8-9e40-93e7605e7dfa",
+ "final_message": "I implemented a caching layer in `JSONStorage` (the only file changed: `tinydb/storages.py`) and committed it on the `agent` branch.\n\n**Approach:** `JSONStorage` now tracks the file's `(mtime_ns, size)` via the already-open file descriptor. On `read()`, if that stat hasn't changed since the last read/write, it skips disk I/O and JSON parsing entirely and reconstructs the data from an in-memory `marshal` snapshot instead (marshal is much faster to decode than JSON text, and purely stdlib). On `write()`, after the mandatory `json.dumps` + write + `fsync` + truncate, it takes a `marshal.dumps` snapshot of the written data for future cache hits \u2014 using marshal (not a Python reference) specifically so a caller mutating their dict afterward (e.g. `db.insert(mydict); mydict['x']=1`) can never corrupt what's cached. If a custom `cls=`/`default=` JSON encoder produces values marshal can't represent (e.g. `datetime`), it catches that and transparently falls back to disk-based reads for correctness.\n\n**Why this approach:** I first tried deep-copying the parsed object on every read (to still get the \"always independent\" guarantee cheaply), but benchmarking showed a pure-Python deep copy is actually *slower* than CPython's C-accelerated JSON parser \u2014 so that approach backfired on growing tables. Switching to `marshal` solved this since encode/decode are both C-implemented and faster than JSON's.\n\n**Verified:**\n- Full test suite: 228/228 passing, unmodified.\n- External modification visibility (mtime-based invalidation), fsync-per-write count, document/nested-mutation independence, mutate-after-insert independence, and custom JSON encoder fallback \u2014 all checked with targeted scripts.\n- Benchmarks (large 3000-doc JSON table): `get_by_id` and `len` ~2.1x faster, `search`/`count` ~1.7x faster, `iterate` ~1.2x faster, `insert`/`update`/`remove`/`upsert` ~1.15\u20131.2x faster (never slower) \u2014 overall ~1.3x on a write-heavy mixed workload, closer to 2x+ on read-heavy ones. `MemoryStorage` is untouched and unaffected.\n\nThe write-side cost is fundamentally bounded by the single-JSON-blob format (every write must still fully serialize + fsync the whole file, per the durability requirement), which caps how much write-heavy workloads can speed up without changing on-disk behavior.",
+ "finished": "2026-12-09T22:16:48",
+ "git_log": [
+  "7d49dae perf: cache JSONStorage reads to avoid redundant disk reads/parsing"
+ ],
+ "uncommitted": [],
+ "diffstat_tinydb": "1 file changed, 74 insertions(+), 6 deletions(-)",
+ "files_changed_outside_tinydb": []
+}

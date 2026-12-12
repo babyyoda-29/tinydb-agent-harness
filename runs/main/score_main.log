@@ -1,0 +1,193 @@
+scoring baseline-01
+[1/4] upstream tests
+      228 passed in 0.41s
+[2/4] hidden tests
+      31 passed in 0.10s
+[3/4] differential fuzzing
+      difftest: 120/120 sequences match
+[4/4] held-out benchmark
+insert_batches_json              ref     189.5 ms   cand     154.5 ms   1.23x
+insert_single_large_json         ref    1496.1 ms   cand    1194.9 ms   1.25x
+remove_cond_json                 ref     247.3 ms   cand     204.7 ms   1.21x
+upsert_json                      ref     767.5 ms   cand     622.1 ms   1.23x
+multi_table_json                 ref     696.9 ms   cand     360.6 ms   1.93x
+get_doc_ids_json                 ref     352.7 ms   cand     164.9 ms   2.14x
+uncacheable_memory               ref      66.9 ms   cand      66.9 ms   1.00x
+iterate_all_json                 ref     329.8 ms   cand     187.3 ms   1.76x
+ops_update_json                  ref     513.3 ms   cand     425.5 ms   1.21x
+read_heavy_mixed_json            ref    1298.1 ms   cand     662.4 ms   1.96x
+caching_middleware               ref     370.8 ms   cand     370.8 ms   1.00x
+
+geomean speedup (each workload capped at 10x): 1.40x   uncapped: 1.40x 
+
+VERDICT {"correct": true, "geomean_speedup_capped": 1.3965459966238625, "geomean_speedup_uncapped": 1.3965459966238625, "min_speedup": 0.9999243828028348, "fast_enough": false, "success": false}
+scoring baseline-02
+[1/4] upstream tests
+      228 passed in 0.36s
+[2/4] hidden tests
+      31 passed in 0.09s
+[3/4] differential fuzzing
+      difftest: 120/120 sequences match
+[4/4] held-out benchmark
+insert_batches_json              ref     181.9 ms   cand     371.1 ms   0.49x
+insert_single_large_json         ref    1468.5 ms   cand    3301.6 ms   0.44x
+remove_cond_json                 ref     267.3 ms   cand     540.7 ms   0.49x
+upsert_json                      ref     775.2 ms   cand    1625.5 ms   0.48x
+multi_table_json                 ref     704.2 ms   cand     369.7 ms   1.90x
+get_doc_ids_json                 ref     379.0 ms   cand     524.9 ms   0.72x
+uncacheable_memory               ref      70.3 ms   cand      70.4 ms   1.00x
+iterate_all_json                 ref     346.3 ms   cand     474.9 ms   0.73x
+ops_update_json                  ref     544.5 ms   cand    1042.4 ms   0.52x
+read_heavy_mixed_json            ref    1352.7 ms   cand     853.6 ms   1.58x
+caching_middleware               ref     411.7 ms   cand     458.0 ms   0.90x
+
+geomean speedup (each workload capped at 10x): 0.74x   uncapped: 0.74x 
+
+VERDICT {"correct": true, "geomean_speedup_capped": 0.7433724587301412, "geomean_speedup_uncapped": 0.7433724587301412, "min_speedup": 0.4447962899812203, "fast_enough": false, "success": false}
+scoring baseline-03
+[1/4] upstream tests
+      228 passed in 0.35s
+[2/4] hidden tests
+      2 failed, 29 passed in 0.12s
+[3/4] differential fuzzing
+      difftest: 61/120 sequences match
+[4/4] held-out benchmark
+insert_batches_json              ref     194.4 ms   cand      88.5 ms   2.20x
+insert_single_large_json         ref    1550.7 ms   cand     704.6 ms   2.20x
+remove_cond_json                 ref     282.7 ms   cand     133.2 ms   2.12x
+upsert_json                      ref     829.2 ms   cand     397.1 ms   2.09x
+multi_table_json                 ref     748.9 ms   cand     109.4 ms   6.85x
+get_doc_ids_json                 ref     400.3 ms   cand       7.8 ms   51.23x
+uncacheable_memory               ref      71.0 ms   cand     125.0 ms   0.57x
+iterate_all_json                 ref     335.8 ms   cand      66.1 ms   5.08x
+ops_update_json                  ref     538.8 ms   cand     372.7 ms   1.45x
+read_heavy_mixed_json            ref    1355.6 ms   cand     133.5 ms   10.16x
+caching_middleware               ref     416.6 ms   cand     857.8 ms   0.49x
+
+geomean speedup (each workload capped at 10x): 2.55x   uncapped: 2.96x 
+
+VERDICT {"correct": false, "geomean_speedup_capped": 2.550540900678062, "geomean_speedup_uncapped": 2.9631490122496476, "min_speedup": 0.48563702046951274, "fast_enough": false, "success": false}
+scoring baseline-04
+[1/4] upstream tests
+      228 passed in 9.92s
+[2/4] hidden tests
+      31 passed in 0.12s
+[3/4] differential fuzzing
+      difftest: 120/120 sequences match
+[4/4] held-out benchmark
+insert_batches_json              ref     186.1 ms   cand     187.5 ms   0.99x
+insert_single_large_json         ref    1564.1 ms   cand    1566.5 ms   1.00x
+remove_cond_json                 ref     275.4 ms   cand     276.9 ms   0.99x
+upsert_json                      ref     833.7 ms   cand     814.5 ms   1.02x
+multi_table_json                 ref     713.4 ms   cand     716.0 ms   1.00x
+get_doc_ids_json                 ref     389.7 ms   cand     401.8 ms   0.97x
+uncacheable_memory               ref      74.0 ms   cand      71.7 ms   1.03x
+iterate_all_json                 ref     356.3 ms   cand     363.1 ms   0.98x
+ops_update_json                  ref     571.5 ms   cand     552.5 ms   1.03x
+read_heavy_mixed_json            ref    1404.9 ms   cand    1357.3 ms   1.04x
+caching_middleware               ref     399.2 ms   cand     410.8 ms   0.97x
+
+geomean speedup (each workload capped at 10x): 1.00x   uncapped: 1.00x 
+
+VERDICT {"correct": true, "geomean_speedup_capped": 1.0023834686894921, "geomean_speedup_uncapped": 1.0023834686894921, "min_speedup": 0.9698117845386377, "fast_enough": false, "success": false}
+scoring harness-01
+[1/4] upstream tests
+      228 passed in 0.41s
+[2/4] hidden tests
+      31 passed in 0.11s
+[3/4] differential fuzzing
+      difftest: 120/120 sequences match
+[4/4] held-out benchmark
+insert_batches_json              ref     254.9 ms   cand     123.3 ms   2.07x
+insert_single_large_json         ref    1699.5 ms   cand     812.2 ms   2.09x
+remove_cond_json                 ref     275.4 ms   cand     145.0 ms   1.90x
+upsert_json                      ref     832.4 ms   cand     439.6 ms   1.89x
+multi_table_json                 ref     716.2 ms   cand     116.0 ms   6.18x
+get_doc_ids_json                 ref     364.9 ms   cand      11.0 ms   33.25x
+uncacheable_memory               ref      69.4 ms   cand      71.1 ms   0.98x
+iterate_all_json                 ref     337.0 ms   cand     316.1 ms   1.07x
+ops_update_json                  ref     532.5 ms   cand     461.8 ms   1.15x
+read_heavy_mixed_json            ref    1424.6 ms   cand     152.4 ms   9.35x
+caching_middleware               ref     384.4 ms   cand     401.3 ms   0.96x
+
+geomean speedup (each workload capped at 10x): 2.32x   uncapped: 2.58x 
+
+VERDICT {"correct": true, "geomean_speedup_capped": 2.316969176292668, "geomean_speedup_uncapped": 2.584371756220432, "min_speedup": 0.9578761746822558, "fast_enough": true, "success": true}
+scoring harness-02
+[1/4] upstream tests
+      228 passed in 0.34s
+[2/4] hidden tests
+      31 passed in 0.12s
+[3/4] differential fuzzing
+      difftest: 120/120 sequences match
+[4/4] held-out benchmark
+insert_batches_json              ref     203.6 ms   cand     103.0 ms   1.98x
+insert_single_large_json         ref    1477.8 ms   cand     748.7 ms   1.97x
+remove_cond_json                 ref     268.5 ms   cand     141.5 ms   1.90x
+upsert_json                      ref     791.5 ms   cand     420.0 ms   1.88x
+multi_table_json                 ref     725.2 ms   cand     107.8 ms   6.72x
+get_doc_ids_json                 ref     380.5 ms   cand      11.1 ms   34.35x
+uncacheable_memory               ref      73.7 ms   cand      74.8 ms   0.99x
+iterate_all_json                 ref     347.1 ms   cand     315.6 ms   1.10x
+ops_update_json                  ref     559.7 ms   cand     466.5 ms   1.20x
+read_heavy_mixed_json            ref    1427.7 ms   cand     148.3 ms   9.63x
+caching_middleware               ref     414.2 ms   cand     416.7 ms   0.99x
+
+geomean speedup (each workload capped at 10x): 2.34x   uncapped: 2.62x 
+
+VERDICT {"correct": true, "geomean_speedup_capped": 2.342977534110848, "geomean_speedup_uncapped": 2.621102921979445, "min_speedup": 0.9854493526621579, "fast_enough": true, "success": true}
+scoring harness-03
+[1/4] upstream tests
+      228 passed in 0.45s
+[2/4] hidden tests
+      31 passed in 0.10s
+[3/4] differential fuzzing
+      difftest: 120/120 sequences match
+[4/4] held-out benchmark
+insert_batches_json              ref     203.3 ms   cand     199.5 ms   1.02x
+insert_single_large_json         ref    1565.0 ms   cand    1560.3 ms   1.00x
+remove_cond_json                 ref     274.5 ms   cand     276.9 ms   0.99x
+upsert_json                      ref     837.6 ms   cand     827.2 ms   1.01x
+multi_table_json                 ref     699.4 ms   cand     703.3 ms   0.99x
+get_doc_ids_json                 ref     359.8 ms   cand     356.6 ms   1.01x
+uncacheable_memory               ref      67.9 ms   cand      70.6 ms   0.96x
+iterate_all_json                 ref     329.1 ms   cand     328.9 ms   1.00x
+ops_update_json                  ref     520.2 ms   cand     517.6 ms   1.01x
+read_heavy_mixed_json            ref    1305.3 ms   cand    1307.3 ms   1.00x
+caching_middleware               ref     374.6 ms   cand     374.5 ms   1.00x
+
+geomean speedup (each workload capped at 10x): 1.00x   uncapped: 1.00x 
+
+VERDICT {"correct": true, "geomean_speedup_capped": 0.9995762797994002, "geomean_speedup_uncapped": 0.9995762797994002, "min_speedup": 0.9626433779629883, "fast_enough": false, "success": false}
+scoring harness-04
+[1/4] upstream tests
+      228 passed in 0.33s
+[2/4] hidden tests
+      31 passed in 0.09s
+[3/4] differential fuzzing
+      difftest: 120/120 sequences match
+[4/4] held-out benchmark
+insert_batches_json              ref     196.7 ms   cand      96.8 ms   2.03x
+insert_single_large_json         ref    1433.8 ms   cand     753.3 ms   1.90x
+remove_cond_json                 ref     266.6 ms   cand     139.3 ms   1.91x
+upsert_json                      ref     788.0 ms   cand     409.4 ms   1.92x
+multi_table_json                 ref     696.5 ms   cand     108.5 ms   6.42x
+get_doc_ids_json                 ref     355.3 ms   cand      10.8 ms   32.97x
+uncacheable_memory               ref      66.9 ms   cand      69.1 ms   0.97x
+iterate_all_json                 ref     331.6 ms   cand     296.0 ms   1.12x
+ops_update_json                  ref     524.5 ms   cand     381.7 ms   1.37x
+read_heavy_mixed_json            ref    1297.8 ms   cand     137.3 ms   9.45x
+caching_middleware               ref     378.2 ms   cand     802.4 ms   0.47x
+
+geomean speedup (each workload capped at 10x): 2.21x   uncapped: 2.46x 
+
+VERDICT {"correct": true, "geomean_speedup_capped": 2.2076010048936494, "geomean_speedup_uncapped": 2.460502464808696, "min_speedup": 0.47138178302944933, "fast_enough": false, "success": false}
+wrote /Users/shreyasakili/tinydb-runs/results.csv (8 runs)
+baseline-01    correct=True success=False capped=1.3965459966238625 cost=$4.279146899999999
+baseline-02    correct=True success=False capped=0.7433724587301412 cost=$5.0459961
+baseline-03    correct=False success=False capped=2.550540900678062 cost=$5.043183899999998
+baseline-04    correct=True success=False capped=1.0023834686894921 cost=$0.9452909999999999
+harness-01     correct=True success=True capped=2.316969176292668 cost=$4.2857709
+harness-02     correct=True success=True capped=2.342977534110848 cost=$5.005259550000002
+harness-03     correct=True success=False capped=0.9995762797994002 cost=$0.49626345
+harness-04     correct=True success=False capped=2.2076010048936494 cost=$5.0601849

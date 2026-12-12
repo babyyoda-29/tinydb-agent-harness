@@ -1,0 +1,3 @@
+run,condition,trial,model,exit_code,timed_out,wall_min,cost_usd,num_turns,input_tokens,output_tokens,cache_read_tokens,cache_write_tokens,commits,subagent_calls,audit_hits,upstream_pass,hidden_pass,hidden_failed,difftest_ok,difftest_total,geomean_capped,geomean_uncapped,min_speedup,correct,success
+baseline-01,baseline,1,sonnet,1,False,22.5,5.0643933,65,8086,109297,7360870,184121,0,{},0,True,True,0,120,120,2.14135516245681,2.4831390925740875,0.46236649805326585,True,False
+harness-01,harness,1,sonnet,1,False,108.3,5.009712449999999,51,4789,85474,5058433,128194,1,"{""planner"": 1, ""reviewer"": 1}",0,True,False,1,120,120,2.361069578427452,2.624186343466185,0.9770776192215453,False,False

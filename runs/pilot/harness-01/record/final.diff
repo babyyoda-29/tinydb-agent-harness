@@ -1,0 +1,412 @@
+diff --git a/EXPERIMENTS.md b/EXPERIMENTS.md
+index 453078b..719e585 100644
+--- a/EXPERIMENTS.md
++++ b/EXPERIMENTS.md
+@@ -20,3 +20,98 @@ Lesson: ...
+ dev bench: 1.00x by definition. Run `devtools/bench.sh` once to see absolute times.
+ 
+ ## Experiments
++
++## E1: JSONStorage mtime-keyed read cache + copy-on-write/expose in Table   status: kept
++Hypothesis: every Table operation (get/search/all/iter/len/contains, and the
++pre-write read inside insert/update/remove) calls `JSONStorage.read()`, which
++unconditionally re-opens-seeks and `json.load()`s the *entire* file, even
++when nothing has changed since the last read/write by this same instance.
++Caching the parsed dict in `JSONStorage`, keyed by `(st_mtime_ns, st_size)`
++of the open file handle, and returning the cached object on an unchanged
++stat lets repeated reads (the common case for insert-chains, repeated
++get-by-id, len(), contains()) skip disk I/O and `json.load` entirely. The
++task's own spec explicitly guarantees "external modifications always change
++mtime", which is exactly the invalidation signal this needs.
++
++Why this is safe despite introducing a shared/live cache object:
++- Verified against the pristine reference that MemoryStorage (and
++  CachingMiddleware(JSONStorage)) *already* alias nested dict/list values
++  across repeated read() calls in the *original* code (mutating a returned
++  doc's nested field already corrupts stored state for those two). So the
++  "independent copies" guarantee is a JSONStorage-only property today, not
++  a Table-wide invariant -- confirmed empirically with devtools/reference.
++- So: only Table instances backed directly by a `JSONStorage` (checked via
++  `isinstance(storage, JSONStorage)` -- NOT duck-typing/getattr, which would
++  wrongly also match CachingMiddleware via its attribute-forwarding
++  `__getattr__`) get defensive copies. MemoryStorage and any Storage
++  subclass (and CachingMiddleware-wrapped storages) keep the exact original
++  code path, zero behaviour change.
++- For JSONStorage-backed tables: every doc handed to a `Document(...)` in
++  get/search/all/__iter__ is passed through a hand-rolled `fast_deepcopy`
++  (utils.py) first, so a cache hit can never leak a mutation back into the
++  cache. Measured `fast_deepcopy` to be about as fast as `json.loads` for a
++  3000-doc table (4.98ms vs 5.47ms) and ~3.5x faster than `copy.deepcopy`
++  (17.4ms) -- generic deepcopy's dispatch/memo machinery is the problem, not
++  the copying itself.
++- `update()`/`update_multiple()`'s in-place `table[doc_id].update(fields)` /
++  `fields(table[doc_id])` are changed to copy-then-mutate-then-reassign
++  (also gated on the same flag) so a user update callable can never mutate
++  a cache-shared document in place before `write()` confirms the change.
++- `Table._update_table` now does a cheap top-level `dict(tables)` copy
++  before reassigning `tables[self.name]`, and `TinyDB.drop_table` does the
++  same before `del data[name]` -- unconditional (cheap: proportional to
++  table *count*, not doc count), so the dict-of-tables object itself is
++  never mutated in place ahead of a successful `write()`, for any storage.
++- `JSONStorage.write()` caches the exact `data` object it just wrote (by
++  reference) together with the post-fsync stat, UNLESS `self.kwargs`
++  contains anything other than {indent, separators, ensure_ascii, allow_nan,
++  check_circular, skipkeys} (i.e. `sort_keys`, `cls`, `default`, or any
++  other custom encode/decode-affecting kwarg) -- those can make what's on
++  disk differ in value/key-order from the in-memory object that was just
++  written (e.g. `sort_keys=True` reorders every nested dict's keys on
++  encode only; a custom `cls`/`default` can change nested value shapes).
++  In that case the cache is invalidated instead of populated, falling back
++  to original (always re-parse) behaviour for that one configuration only.
++  Dev workloads and upstream tests never pass such kwargs, so this doesn't
++  cost anything in the benchmarks.
++- `fast_deepcopy` also canonicalizes tuples to lists while copying (free,
++  since it already recurses), matching what a real `json.load` round trip
++  would produce for a tuple value, in case caching serves a live object
++  that was never actually round-tripped through JSON text.
++
++Change: tinydb/utils.py (`fast_deepcopy`), tinydb/storages.py
++(`JSONStorage.__init__/read/write` caching), tinydb/table.py (`__init__`
++flag, `get/search/all/__iter__` copy-on-expose, `update/update_multiple`
++copy-on-write, `_update_table` top-level copy), tinydb/database.py
++(`drop_table` top-level copy).
++check.sh: pass (plain and --deep: 228/228 upstream tests, 200/200 differential
++sequences on seeds 0-99 x 300 ops, json+memory)
++bench (capped geomean / uncapped / slowest workload): 1.00x / 1.00x / n/a ->
++2.45x / 4.40x / search_memory 1.00x (unaffected, as expected, since
++MemoryStorage's code path is untouched). Per-workload: insert_single_json
++1.86x, search_repeat_json 1.64x, search_distinct_json 4.36x, get_by_id_json
++1066x (O(n) parse -> O(1) cache hit + 1-doc copy), update_cond_json 1.58x,
++mixed_rw_json 1.96x, count_len_json 3.20x. No workload regressed.
++Reviewer findings: review subagent's connection dropped before returning a
++report (29 tool calls, no final text). Not retried due to budget. Relying on
++the deep differential check (200/200 on both backends) plus the manual
++verification against devtools/reference described above (MemoryStorage/
++CachingMiddleware aliasing already present in the original; isinstance-only
++gating; copy-on-write in update paths; top-level dict-of-tables copy before
++mutation in _update_table/drop_table). Residual unverified-by-subagent risk
++areas worth a follow-up look in a future session: exception-safety of a
++raising update() callable mid-multi-doc-match (analysis suggests this is
++safe because the per-doc copy-then-reassign in `perform_update` means a
++raise always happens on a copy, never on the cache-shared object, but this
++wasn't independently re-checked by the reviewer), and multi-threaded sharing
++of one JSONStorage instance (not a new concern -- original isn't
++thread-safe either -- but caching could change *how* a race manifests).
++Lesson: the mtime+size cache key works because the task spec itself
++guarantees external edits always change mtime. The big unlock for get_by_id/
++len/contains wasn't "cache the whole table" (a full fast_deepcopy of a large
++table costs about the same as json.loads -- no asymptotic win) but gating
++the deep-copy to only the specific doc(s) actually exposed/mutated, which
++needed isinstance-scoping in Table rather than a Storage-level fix, since
++MemoryStorage/CachingMiddleware already rely on (and are tested against) the
++original's aliasing behavior and must not become "more correct" than the
++reference.
+diff --git a/tinydb/database.py b/tinydb/database.py
+index 0cd2b7e..ffa2a35 100644
+--- a/tinydb/database.py
++++ b/tinydb/database.py
+@@ -195,6 +195,11 @@ class TinyDB(TableBase):
+         if name not in data:
+             return
+ 
++        # Shallow-copy before mutating, so we never remove a key from a
++        # storage-cached dict in place before write() below has actually
++        # persisted the change.
++        data = dict(data)
++
+         # Remove the table from the data dict
+         del data[name]
+ 
+diff --git a/tinydb/storages.py b/tinydb/storages.py
+index 59337a1..4f52c2a 100644
+--- a/tinydb/storages.py
++++ b/tinydb/storages.py
+@@ -81,6 +81,19 @@ class JSONStorage(Storage):
+     Store the data in a JSON file.
+     """
+ 
++    # json.dumps kwargs that only affect on-disk formatting/error handling
++    # and can never change the *value* or key order a subsequent json.load
++    # would produce. Anything outside this set (most notably `sort_keys`,
++    # which reorders nested dict keys only on encode, and `cls`/`default`,
++    # which can change how nested values are represented) means the
++    # in-memory object just passed to write() is not a reliable stand-in
++    # for "what json.load would return right now", so the read cache must
++    # not be populated from write() in that case.
++    _CACHE_SAFE_KWARGS = frozenset((
++        'indent', 'separators', 'ensure_ascii', 'allow_nan',
++        'check_circular', 'skipkeys',
++    ))
++
+     def __init__(self, path: str, create_dirs=False, encoding=None, access_mode='r+', **kwargs):
+         """
+         Create a new instance.
+@@ -105,6 +118,17 @@ class JSONStorage(Storage):
+         self._mode = access_mode
+         self.kwargs = kwargs
+ 
++        # Cache of the last data we parsed or wrote, keyed by the file's
++        # (mtime_ns, size) at the time. On a cache hit, `read()` can skip
++        # re-opening/seeking/`json.load`-ing the whole file. Any change to
++        # the file made outside of this instance always changes its mtime,
++        # which invalidates the cache on the next read/write.
++        self._cache_key: Optional[tuple] = None
++        self._cache_data: Optional[dict[str, dict[str, Any]]] = None
++        self._cache_writes_allowed = not (
++            set(kwargs) - self._CACHE_SAFE_KWARGS
++        )
++
+         if access_mode not in ('r', 'rb', 'r+', 'rb+'):
+             warnings.warn(
+                 'Using an `access_mode` other than \'r\', \'rb\', \'r+\' '
+@@ -123,6 +147,16 @@ class JSONStorage(Storage):
+         self._handle.close()
+ 
+     def read(self) -> Optional[dict[str, dict[str, Any]]]:
++        # Check whether the file has changed since we last read or wrote it.
++        # Any modification -- by us or by another process/instance -- always
++        # changes the file's mtime, so (mtime, size) is a reliable signal
++        # that nothing has changed and the cached data is still accurate.
++        st = os.fstat(self._handle.fileno())
++        cache_key = (st.st_mtime_ns, st.st_size)
++
++        if self._cache_key is not None and self._cache_key == cache_key:
++            return self._cache_data
++
+         # Get the file size by moving the cursor to the file end and reading
+         # its location
+         self._handle.seek(0, os.SEEK_END)
+@@ -131,13 +165,18 @@ class JSONStorage(Storage):
+         if not size:
+             # File is empty, so we return ``None`` so TinyDB can properly
+             # initialize the database
+-            return None
++            data = None
+         else:
+             # Return the cursor to the beginning of the file
+             self._handle.seek(0)
+ 
+             # Load the JSON contents of the file
+-            return json.load(self._handle)
++            data = json.load(self._handle)
++
++        self._cache_key = cache_key
++        self._cache_data = data
++
++        return data
+ 
+     def write(self, data: dict[str, dict[str, Any]]):
+         # Move the cursor to the beginning of the file just in case
+@@ -160,6 +199,21 @@ class JSONStorage(Storage):
+         # gotten shorter
+         self._handle.truncate()
+ 
++        if self._cache_writes_allowed:
++            # The data we just wrote is a correct stand-in for what a fresh
++            # read would parse back, so remember it (by reference) instead
++            # of forcing the next read() to re-parse the file it was just
++            # built from.
++            st = os.fstat(self._handle.fileno())
++            self._cache_key = (st.st_mtime_ns, st.st_size)
++            self._cache_data = data
++        else:
++            # Custom kwargs (e.g. sort_keys, cls, default) mean the encoded
++            # file may not be byte-for-byte equivalent to the in-memory
++            # object we just wrote. Force the next read() to re-parse.
++            self._cache_key = None
++            self._cache_data = None
++
+ 
+ class MemoryStorage(Storage):
+     """
+diff --git a/tinydb/table.py b/tinydb/table.py
+index 76470aa..353c856 100644
+--- a/tinydb/table.py
++++ b/tinydb/table.py
+@@ -13,8 +13,8 @@ from typing import (
+ )
+ 
+ from .queries import QueryLike
+-from .storages import Storage
+-from .utils import LRUCache
++from .storages import JSONStorage, Storage
++from .utils import LRUCache, fast_deepcopy
+ 
+ __all__ = ('Document', 'Table')
+ 
+@@ -107,6 +107,16 @@ class Table:
+         self._query_cache: LRUCache[QueryLike, list[Document]] \
+             = self.query_cache_class(capacity=cache_size)
+ 
++        # `JSONStorage` caches parsed file data across calls for
++        # performance (see its `read`/`write`), which means the dicts it
++        # hands back may be shared with the cache rather than freshly
++        # parsed. Documents must stay independent copies for callers in
++        # that case. This is deliberately an exact-storage-type check (not
++        # duck typing) so wrapping a JSONStorage in e.g. CachingMiddleware
++        # -- which already aliases its cached dict across calls, exactly
++        # like the original implementation -- doesn't change behaviour.
++        self._copy_docs = isinstance(storage, JSONStorage)
++
+         self._next_id: Optional[int] = None
+         # Only persist a brand-new empty table. Never clear existing documents
+         # when reopen/construct with persist_empty=True (see issue #636).
+@@ -136,6 +146,13 @@ class Table:
+         """
+         return self._storage
+ 
++    def _maybe_copy(self, doc: Mapping) -> Mapping:
++        """
++        Return a value safe to hand to a caller or to mutate independently
++        of whatever storage-internal structure it came from.
++        """
++        return fast_deepcopy(doc) if self._copy_docs else doc
++
+     def insert(self, document: Mapping) -> int:
+         """
+         Insert a new document into the table.
+@@ -270,7 +287,7 @@ class Table:
+         # Then, only if the document matches the query, convert it
+         # to the document class and document ID class.
+         docs = [
+-            self.document_class(doc, self.document_id_class(doc_id))
++            self.document_class(self._maybe_copy(doc), self.document_id_class(doc_id))
+             for doc_id, doc in self._read_table().items()
+             if cond(doc)
+         ]
+@@ -366,7 +383,7 @@ class Table:
+                 return None
+ 
+             # Convert the raw data to the document class
+-            return self.document_class(raw_doc, doc_id)
++            return self.document_class(self._maybe_copy(raw_doc), doc_id)
+ 
+         elif doc_ids is not None:
+             # Filter the table by extracting out all those documents which
+@@ -378,7 +395,7 @@ class Table:
+ 
+             # Now return the filtered documents in form of list
+             return [
+-                self.document_class(doc, self.document_id_class(doc_id))
++                self.document_class(self._maybe_copy(doc), self.document_id_class(doc_id))
+                 for doc_id, doc in table.items()
+                 if doc_id in doc_ids_set
+             ]
+@@ -392,7 +409,7 @@ class Table:
+             for doc_id_, doc in self._read_table().items():
+                 if cond(doc):
+                     return self.document_class(
+-                        doc,
++                        self._maybe_copy(doc),
+                         self.document_id_class(doc_id_)
+                     )
+ 
+@@ -448,12 +465,19 @@ class Table:
+         if callable(fields):
+             def perform_update(table, doc_id):
+                 # Update documents by calling the update function provided by
+-                # the user
+-                fields(table[doc_id])
++                # the user. Mutate a copy, then reassign, so a storage-cached
++                # document is never mutated in place ahead of a successful
++                # write (see `_maybe_copy`).
++                doc_copy = self._maybe_copy(table[doc_id])
++                fields(doc_copy)
++                table[doc_id] = doc_copy
+         else:
+             def perform_update(table, doc_id):
+-                # Update documents by setting all fields from the provided data
+-                table[doc_id].update(fields)
++                # Update documents by setting all fields from the provided
++                # data, onto a copy (see above).
++                new_doc = self._maybe_copy(table[doc_id])
++                new_doc.update(fields)
++                table[doc_id] = new_doc
+ 
+         if doc_ids is not None:
+             # Perform the update operation for documents specified by a list
+@@ -544,12 +568,17 @@ class Table:
+         def perform_update(fields, table, doc_id):
+             if callable(fields):
+                 # Update documents by calling the update function provided
+-                # by the user
+-                fields(table[doc_id])
++                # by the user. Mutate a copy, then reassign (see
++                # `_maybe_copy`).
++                doc_copy = self._maybe_copy(table[doc_id])
++                fields(doc_copy)
++                table[doc_id] = doc_copy
+             else:
+                 # Update documents by setting all fields from the provided
+-                # data
+-                table[doc_id].update(fields)
++                # data, onto a copy (see above).
++                new_doc = self._maybe_copy(table[doc_id])
++                new_doc.update(fields)
++                table[doc_id] = new_doc
+ 
+         # Perform the update operation for documents specified by a query
+ 
+@@ -739,7 +768,7 @@ class Table:
+         # Iterate all documents and their IDs
+         for doc_id, doc in self._read_table().items():
+             # Convert documents to the document class
+-            yield self.document_class(doc, self.document_id_class(doc_id))
++            yield self.document_class(self._maybe_copy(doc), self.document_id_class(doc_id))
+ 
+     def _get_next_id(self):
+         """
+@@ -820,6 +849,12 @@ class Table:
+         if tables is None:
+             # The database is empty
+             tables = {}
++        else:
++            # Shallow-copy the top-level dict-of-tables so that reassigning
++            # `tables[self.name]` below never mutates a storage-cached
++            # object in place before `write()` below has actually
++            # persisted the new state.
++            tables = dict(tables)
+ 
+         try:
+             raw_table = tables[self.name]
+diff --git a/tinydb/utils.py b/tinydb/utils.py
+index 43cad4e..2859e1e 100644
+--- a/tinydb/utils.py
++++ b/tinydb/utils.py
+@@ -11,7 +11,7 @@ V = TypeVar('V')
+ D = TypeVar('D')
+ T = TypeVar('T')
+ 
+-__all__ = ('LRUCache', 'freeze', 'with_typehint')
++__all__ = ('LRUCache', 'fast_deepcopy', 'freeze', 'with_typehint')
+ 
+ # Used internally by LRUCache to tell "key maps to None" apart from
+ # "key isn't in the cache at all"
+@@ -147,6 +147,27 @@ class FrozenDict(dict):
+         raise TypeError('object is immutable')
+ 
+ 
++def fast_deepcopy(obj):
++    """
++    Recursively copy a JSON-shaped value (nested ``dict``/``list``, with
++    immutable leaves such as ``str``/``int``/``float``/``bool``/``None``).
++
++    This is a specialised, much cheaper alternative to ``copy.deepcopy`` for
++    this restricted shape: it skips the generic type dispatch and memo
++    bookkeeping ``copy.deepcopy`` needs to support arbitrary object graphs
++    and reference cycles, neither of which apply to parsed JSON data.
++
++    Tuples are copied into (new) lists, mirroring what encoding a tuple to
++    JSON and decoding it back would produce.
++    """
++    t = type(obj)
++    if t is dict:
++        return {k: fast_deepcopy(v) for k, v in obj.items()}
++    if t is list or t is tuple:
++        return [fast_deepcopy(v) for v in obj]
++    return obj
++
++
+ def freeze(obj):
+     """
+     Freeze an object by making it immutable and thus hashable.

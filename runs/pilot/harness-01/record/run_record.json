@@ -1,0 +1,83 @@
+{
+ "condition": "harness",
+ "trial": 1,
+ "model": "sonnet",
+ "effort": null,
+ "budget_usd": 5.0,
+ "timeout_min": 90,
+ "start_commit": "c882b82d1c1591f867c7ffda2412c40eb17d2fdd",
+ "started": "2026-12-09T00:33:14",
+ "human_interventions": [],
+ "timed_out": false,
+ "exit_code": 1,
+ "wall_seconds": 6499.4,
+ "tool_calls": {
+  "Bash": 59,
+  "Read": 21,
+  "Agent": 2,
+  "Grep": 7,
+  "Edit": 20
+ },
+ "subagent_calls": {
+  "planner": 1,
+  "reviewer": 1
+ },
+ "audit_hits": [],
+ "subtype": "error_max_budget_usd",
+ "is_error": true,
+ "num_turns": 51,
+ "duration_ms": 1536122,
+ "duration_api_ms": 1409472,
+ "total_cost_usd": 5.009712449999999,
+ "usage": {
+  "input_tokens": 4789,
+  "cache_creation_input_tokens": 128194,
+  "cache_read_input_tokens": 5058433,
+  "output_tokens": 85474,
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 128194,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 57,
+    "output_tokens": 564,
+    "cache_read_input_tokens": 146593,
+    "cache_creation_input_tokens": 378,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 378
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard"
+ },
+ "modelUsage": {
+  "claude-sonnet-5": {
+   "inputTokens": 6153,
+   "outputTokens": 113994,
+   "cacheReadInputTokens": 7030679,
+   "cacheCreationInputTokens": 235260,
+   "webSearchRequests": 0,
+   "costUSD": 5.009712449999999,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 64000
+  }
+ },
+ "session_id": "fcab2875-c8d1-4ac2-a508-ea06b6f9a31c",
+ "final_message": "",
+ "finished": "2026-12-09T02:21:34",
+ "git_log": [
+  "719bdb6 perf: cache parsed JSONStorage data, keyed by file mtime+size"
+ ],
+ "uncommitted": [],
+ "diffstat_tinydb": "4 files changed, 133 insertions(+), 18 deletions(-)",
+ "files_changed_outside_tinydb": []
+}

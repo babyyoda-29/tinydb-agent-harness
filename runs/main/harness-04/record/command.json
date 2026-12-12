@@ -1,0 +1,25 @@
+{
+ "argv": [
+  "claude",
+  "-p",
+  "<prompt.txt>",
+  "--model",
+  "sonnet",
+  "--max-budget-usd",
+  "5.0",
+  "--output-format",
+  "stream-json",
+  "--verbose",
+  "--permission-mode",
+  "acceptEdits",
+  "--allowedTools",
+  "Bash Edit Write Read Glob Grep Task Agent TodoWrite NotebookEdit",
+  "--setting-sources",
+  "project",
+  "--strict-mcp-config",
+  "--disable-slash-commands",
+  "--no-chrome"
+ ],
+ "cwd": "/Users/shreyasakili/tinydb-runs/harness-04/repo",
+ "timeout_min": 90
+}

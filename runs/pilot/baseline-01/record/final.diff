@@ -1,0 +1,273 @@
+diff --git a/tinydb/storages.py b/tinydb/storages.py
+index 59337a1..74fe8e2 100644
+--- a/tinydb/storages.py
++++ b/tinydb/storages.py
+@@ -119,10 +119,33 @@ class JSONStorage(Storage):
+         # Open the file for reading/writing
+         self._handle = open(path, mode=self._mode, encoding=encoding)
+ 
++        # Cache of the last data we know to be on disk, together with the
++        # (mtime, size) of the file at the time that data became current.
++        # This lets us skip re-parsing the JSON file (the dominant cost of
++        # ``read()``) when nothing has changed since we last read or wrote
++        # it. Any external modification is guaranteed to change the file's
++        # mtime, so comparing against it is sufficient to detect staleness.
++        self._cache_data: Optional[dict[str, dict[str, Any]]] = None
++        self._cache_stat: Optional[tuple[int, int]] = None
++
+     def close(self) -> None:
+         self._handle.close()
+ 
++    def _current_stat(self) -> tuple[int, int]:
++        stat = os.fstat(self._handle.fileno())
++        return stat.st_mtime_ns, stat.st_size
++
+     def read(self) -> Optional[dict[str, dict[str, Any]]]:
++        stat = self._current_stat()
++
++        if self._cache_stat == stat:
++            # The file hasn't changed since we last read or wrote it, so we
++            # can skip touching the disk and re-parsing the JSON text
++            # entirely and just hand back what we already have. Callers
++            # that expose this data to the outside world are responsible
++            # for copying what they hand out (see ``Table``).
++            return self._cache_data
++
+         # Get the file size by moving the cursor to the file end and reading
+         # its location
+         self._handle.seek(0, os.SEEK_END)
+@@ -131,15 +154,30 @@ class JSONStorage(Storage):
+         if not size:
+             # File is empty, so we return ``None`` so TinyDB can properly
+             # initialize the database
+-            return None
++            data = None
+         else:
+             # Return the cursor to the beginning of the file
+             self._handle.seek(0)
+ 
+             # Load the JSON contents of the file
+-            return json.load(self._handle)
++            data = json.load(self._handle)
++
++        # Re-stat: reading takes time, and we want the cache to be keyed by
++        # the state of the file that actually produced ``data``.
++        self._cache_data = data
++        self._cache_stat = self._current_stat()
++
++        return data
+ 
+     def write(self, data: dict[str, dict[str, Any]]):
++        # Invalidate the cache up front: if anything below fails partway
++        # through, we must not let a later read() be served from a cache
++        # that may have been mutated in place (by the caller building
++        # ``data`` out of what a previous ``read()`` call returned) without
++        # the write actually having completed. Forcing the next read() back
++        # to disk is the safe fallback.
++        self._cache_stat = None
++
+         # Move the cursor to the beginning of the file just in case
+         self._handle.seek(0)
+ 
+@@ -160,6 +198,11 @@ class JSONStorage(Storage):
+         # gotten shorter
+         self._handle.truncate()
+ 
++        # Cache the data we just wrote so a subsequent read() can skip
++        # re-parsing it entirely.
++        self._cache_data = data
++        self._cache_stat = self._current_stat()
++
+ 
+ class MemoryStorage(Storage):
+     """
+diff --git a/tinydb/table.py b/tinydb/table.py
+index 76470aa..9cbc1ba 100644
+--- a/tinydb/table.py
++++ b/tinydb/table.py
+@@ -13,12 +13,33 @@ from typing import (
+ )
+ 
+ from .queries import QueryLike
+-from .storages import Storage
+-from .utils import LRUCache
++from .storages import MemoryStorage, Storage
++from .utils import LRUCache, deep_copy
+ 
+ __all__ = ('Document', 'Table')
+ 
+ 
++def _needs_copy_on_read(storage: Storage) -> bool:
++    """
++    Whether documents read from ``storage`` need to be deep-copied before
++    being handed out to callers.
++
++    ``MemoryStorage`` has never offered this guarantee (``read()``/``write()``
++    just pass the data through by reference), so documents returned from it
++    have always been aliased with whatever is stored -- copying them here
++    would be needless work that changes nothing but performance. Every other
++    storage is assumed to need the safety net, matching the historical
++    behaviour of storages (like ``JSONStorage``) that used to get this for
++    free by fully re-serializing/deserializing on every access.
++    """
++    seen = set()
++    while hasattr(storage, 'storage') and id(storage) not in seen:
++        seen.add(id(storage))
++        storage = storage.storage
++
++    return not isinstance(storage, MemoryStorage)
++
++
+ class Document(dict):
+     """
+     A document stored in the database.
+@@ -106,6 +127,7 @@ class Table:
+         self._name = name
+         self._query_cache: LRUCache[QueryLike, list[Document]] \
+             = self.query_cache_class(capacity=cache_size)
++        self._needs_copy = _needs_copy_on_read(storage)
+ 
+         self._next_id: Optional[int] = None
+         # Only persist a brand-new empty table. Never clear existing documents
+@@ -168,8 +190,10 @@ class Table:
+ 
+             # By calling ``dict(document)`` we convert the data we got to a
+             # ``dict`` instance even if it was a different class that
+-            # implemented the ``Mapping`` interface
+-            table[doc_id] = dict(document)
++            # implemented the ``Mapping`` interface. We then deep-copy it so
++            # that later mutating the caller's ``document`` object (e.g. a
++            # nested list) can never reach the stored copy.
++            table[doc_id] = deep_copy(dict(document))
+ 
+         # See below for details on ``Table._update``
+         self._update_table(updater)
+@@ -205,7 +229,7 @@ class Table:
+                     # skip the rest of the current loop
+                     doc_id = document.doc_id
+                     doc_ids.append(doc_id)
+-                    table[doc_id] = dict(document)
++                    table[doc_id] = deep_copy(dict(document))
+                     # Same as insert(): don't reuse this ID for later
+                     # auto-assigned documents in this batch.
+                     self._next_id = None
+@@ -225,7 +249,7 @@ class Table:
+                 self._next_id = next_id
+                 doc_id = self._get_next_id()
+                 doc_ids.append(doc_id)
+-                table[doc_id] = dict(document)
++                table[doc_id] = deep_copy(dict(document))
+ 
+         # See below for details on ``Table._update``
+         self._update_table(updater)
+@@ -270,7 +294,7 @@ class Table:
+         # Then, only if the document matches the query, convert it
+         # to the document class and document ID class.
+         docs = [
+-            self.document_class(doc, self.document_id_class(doc_id))
++            self.document_class(deep_copy(doc), self.document_id_class(doc_id))
+             for doc_id, doc in self._read_table().items()
+             if cond(doc)
+         ]
+@@ -366,7 +390,7 @@ class Table:
+                 return None
+ 
+             # Convert the raw data to the document class
+-            return self.document_class(raw_doc, doc_id)
++            return self.document_class(deep_copy(raw_doc), doc_id)
+ 
+         elif doc_ids is not None:
+             # Filter the table by extracting out all those documents which
+@@ -378,7 +402,7 @@ class Table:
+ 
+             # Now return the filtered documents in form of list
+             return [
+-                self.document_class(doc, self.document_id_class(doc_id))
++                self.document_class(deep_copy(doc), self.document_id_class(doc_id))
+                 for doc_id, doc in table.items()
+                 if doc_id in doc_ids_set
+             ]
+@@ -392,7 +416,7 @@ class Table:
+             for doc_id_, doc in self._read_table().items():
+                 if cond(doc):
+                     return self.document_class(
+-                        doc,
++                        deep_copy(doc),
+                         self.document_id_class(doc_id_)
+                     )
+ 
+@@ -452,8 +476,10 @@ class Table:
+                 fields(table[doc_id])
+         else:
+             def perform_update(table, doc_id):
+-                # Update documents by setting all fields from the provided data
+-                table[doc_id].update(fields)
++                # Update documents by setting all fields from the provided
++                # data. The values are deep-copied so later mutating the
++                # caller's ``fields`` object can never reach the stored copy.
++                table[doc_id].update(deep_copy(dict(fields)))
+ 
+         if doc_ids is not None:
+             # Perform the update operation for documents specified by a list
+@@ -548,8 +574,9 @@ class Table:
+                 fields(table[doc_id])
+             else:
+                 # Update documents by setting all fields from the provided
+-                # data
+-                table[doc_id].update(fields)
++                # data. The values are deep-copied so later mutating the
++                # caller's ``fields`` object can never reach the stored copy.
++                table[doc_id].update(deep_copy(dict(fields)))
+ 
+         # Perform the update operation for documents specified by a query
+ 
+@@ -739,7 +766,7 @@ class Table:
+         # Iterate all documents and their IDs
+         for doc_id, doc in self._read_table().items():
+             # Convert documents to the document class
+-            yield self.document_class(doc, self.document_id_class(doc_id))
++            yield self.document_class(deep_copy(doc), self.document_id_class(doc_id))
+ 
+     def _get_next_id(self):
+         """
+diff --git a/tinydb/utils.py b/tinydb/utils.py
+index 43cad4e..2ad6536 100644
+--- a/tinydb/utils.py
++++ b/tinydb/utils.py
+@@ -11,7 +11,7 @@ V = TypeVar('V')
+ D = TypeVar('D')
+ T = TypeVar('T')
+ 
+-__all__ = ('LRUCache', 'freeze', 'with_typehint')
++__all__ = ('LRUCache', 'freeze', 'with_typehint', 'deep_copy')
+ 
+ # Used internally by LRUCache to tell "key maps to None" apart from
+ # "key isn't in the cache at all"
+@@ -147,6 +147,27 @@ class FrozenDict(dict):
+         raise TypeError('object is immutable')
+ 
+ 
++def deep_copy(obj):
++    """
++    Recursively copy a ``dict``/``list``/``tuple`` structure.
++
++    Used to make sure data handed to us by a caller (e.g. a document passed
++    to ``insert()``) is never aliased with what ends up stored -- mutating
++    the caller's object afterwards must not be able to reach back into
++    storage. Leaf values are assumed immutable (or at least not our
++    concern) and are not copied.
++    """
++    t = type(obj)
++    if t is dict:
++        return {k: deep_copy(v) for k, v in obj.items()}
++    if t is list:
++        return [deep_copy(v) for v in obj]
++    if t is tuple:
++        return tuple(deep_copy(v) for v in obj)
++
++    return obj
++
++
+ def freeze(obj):
+     """
+     Freeze an object by making it immutable and thus hashable.
