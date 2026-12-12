@@ -27,6 +27,10 @@ Run names: `baseline-NN` = condition A, `harness-NN` = condition B. `baseline-04
 `harness-03` were lost when the laptop slept and are excluded. `baseline-05` and
 `harness-05` replaced them.
 
+**License.** `runs/*/candidate/tinydb/` contains modified copies of TinyDB
+(© 2013 Markus Siemens, MIT license; see [`runs/TINYDB_LICENSE`](runs/TINYDB_LICENSE)).
+`original/` and `tinydb/` are git submodules pointing at upstream TinyDB.
+
 ## Check a saved result (no model access needed)
 
 Requirements: macOS or Linux, and Python 3.10+.
