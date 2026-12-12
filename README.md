@@ -65,9 +65,3 @@ evalkit/.venv/bin/python orchestrator/score_runs.py --runs-dir ~/tinydb-runs-rep
 
 Each trial uses a fresh clone with its `origin` remote removed, and runs under `--setting-sources project --strict-mcp-config`.
 Keep the machine awake and on AC power (`caffeinate -i` on macOS); sleep broke two of our runs.
-
-## AI assistance
-
-The code in this repository and the report draft were written with Claude (Opus 5.5) in the Claude Code desktop app.
-The author chose the codebase, objective, budget and model, approved each phase, and checked the results.
-See §9 of the report.
